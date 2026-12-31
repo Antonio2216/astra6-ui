@@ -1,0 +1,25 @@
+# Blueprint Render per ASTRA 6 UI (Gemini reale, obbligatoria).
+# In Render Dashboard: New > Blueprint, collega il repository GitHub
+# che contiene questo file nella root, poi inserisci i valori richiesti.
+services:
+  - type: web
+    name: astra-6-ui
+    runtime: node
+    region: frankfurt
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/status
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # sync: false = Render te li chiede nella Dashboard al primo deploy.
+      # Entrambe obbligatorie: senza, la chat risponde 503.
+      # I valori segreti non vanno mai scritti in questo file o su GitHub.
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      # Password per usare la chat (la pagina resta pubblica per Google).
+      - key: ASTRA_PASSWORD
+        sync: false

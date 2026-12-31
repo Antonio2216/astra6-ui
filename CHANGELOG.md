@@ -1,0 +1,35 @@
+# Changelog
+
+## 1.3.0
+- Protezione con password della chat (`ASTRA_PASSWORD` sul server): la pagina resta pubblica e indicizzabile da Google, ma solo chi conosce la password può usare Gemini e consumare la quota.
+- Meta description/Open Graph, `robots.txt` e `sitemap.xml` per Google Search Console.
+
+## 1.2.0
+- Gemini reale permanente e obbligatoria: rimossa completamente la
+  modalità senza modello. Senza `GEMINI_API_KEY` e/o `GEMINI_MODEL`
+  la chat risponde 503 con errore chiaro; `/api/status` resta
+  raggiungibile per Render/Better Stack e segnala la configurazione
+  mancante. Interfaccia e testi aggiornati di conseguenza.
+
+## 1.1.0
+- Rendering Markdown sicuro nelle risposte: grassetto, corsivo, titoli,
+  elenchi, citazioni, link e blocchi di codice con pulsante "Copia"
+  (niente più asterischi visibili; l'HTML viene sempre escapato).
+- Header e sfera compatti dopo il primo messaggio e su mobile,
+  per dare più spazio alla chat.
+- Composer migliorato: textarea auto-espandibile, Invio per inviare,
+  Shift+Invio per andare a capo, pulsante disabilitato durante la risposta.
+- Indicatore "ASTRA sta pensando…" con sfera pulsante.
+- Bolle distinte utente/assistente e scorrimento automatico.
+- Errori chiari con pulsante "Riprova" (timeout incluso).
+- Stato di connessione reale da `/api/status`: Gemini collegata
+  con nome del modello dalla configurazione, o configurazione incompleta.
+- Integrazione Gemini lato server tramite `.env`
+  (`GEMINI_API_KEY` + `GEMINI_MODEL`).
+  Contesto della conversazione inviato al modello, limite anti-abuso,
+  header di sicurezza di base.
+- Accessibilità: focus visibile, contrasto migliorato, safe-area mobile,
+  rispetto di `prefers-reduced-motion`.
+
+## 1.0.0
+- Ricostruzione dimostrativa: interfaccia cosmica e risposte demo.

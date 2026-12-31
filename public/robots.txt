@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://astra6-ui-6.onrender.com/sitemap.xml

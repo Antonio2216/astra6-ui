@@ -2,49 +2,140 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d24">
   <title>ASTRA 6 UI</title>
+  <meta name="description" content="ASTRA 6 UI — interfaccia cosmica per un assistente AI collegato a Gemini reale tramite server.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="ASTRA 6 UI">
+  <meta property="og:description" content="Interfaccia cosmica · Assistente AI Gemini">
+  <meta property="og:type" content="website">
   <style>
-    :root { color-scheme: dark; font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      --text: #f4f4ff;
+      --muted: #c3cdf5;
+      --panel: #101735e6;
+      --border: #8794db66;
+      --focus: #a9d8ff;
+    }
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
-      margin: 0; min-height: 100vh; color: #f4f4ff;
+      margin: 0; min-height: 100dvh; color: var(--text);
       background: radial-gradient(ellipse at 50% 0%, #29356e 0%, #11183b 38%, #070a19 78%);
     }
     .stars { position: fixed; inset: 0; pointer-events: none; opacity: .55;
       background-image: radial-gradient(#fff 1px, transparent 1px);
       background-size: 47px 47px; mask-image: linear-gradient(to bottom, black, transparent); }
-    main { position: relative; width: min(760px, 100%); margin: auto; padding: 28px 18px 40px; }
-    header { text-align: center; padding: 30px 10px 24px; }
+    main {
+      position: relative; width: min(760px, 100%); margin: auto;
+      min-height: 100dvh; display: flex; flex-direction: column;
+      padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+    }
+    header { text-align: center; padding: 26px 10px 20px; transition: padding .35s ease; }
     .orb { width: 76px; height: 76px; margin: auto auto 15px; border-radius: 50%;
       background: radial-gradient(circle at 30% 25%, #fff 0 3%, #a9d8ff 8%, #8a72ed 38%, #24245d 72%);
-      box-shadow: 0 0 30px #8e8bff, 0 0 75px #6355d577; }
-    h1 { margin: 0; letter-spacing: .16em; font-size: clamp(1.7rem, 7vw, 2.7rem); }
-    .sub { color: #b8c5f7; margin-top: 9px; }
-    .panel { border: 1px solid #8794db55; background: #101735d9; border-radius: 20px;
-      padding: 20px; box-shadow: 0 18px 55px #0005; backdrop-filter: blur(12px); }
+      box-shadow: 0 0 30px #8e8bff, 0 0 75px #6355d577;
+      transition: width .35s ease, height .35s ease, margin .35s ease; }
+    body.thinking .orb { animation: pulse 1.4s ease-in-out infinite; }
+    @keyframes pulse {
+      50% { box-shadow: 0 0 45px #b3a8ff, 0 0 105px #6355d5aa; transform: scale(1.06); }
+    }
+    h1 { margin: 0; letter-spacing: .16em; font-size: clamp(1.7rem, 7vw, 2.7rem); transition: font-size .35s ease; }
+    .sub { color: var(--muted); margin-top: 9px; }
+
+    /* Dopo il primo messaggio l'header si compatta e lascia spazio alla chat */
+    body.has-chat header { padding: 4px 10px 12px; }
+    body.has-chat .orb { width: 34px; height: 34px; margin-bottom: 6px; }
+    body.has-chat h1 { font-size: 1.15rem; }
+    body.has-chat .sub { display: none; }
+
+    .panel { flex: 1; display: flex; flex-direction: column; min-height: 0;
+      border: 1px solid var(--border); background: var(--panel); border-radius: 20px;
+      padding: 18px; box-shadow: 0 18px 55px #0005; backdrop-filter: blur(12px); }
     .status { display: flex; justify-content: space-between; gap: 12px; align-items: center;
-      color: #cbd4ff; font-size: .9rem; margin-bottom: 16px; }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #67e6b2; margin-right: 7px; }
-    #messages { min-height: 160px; max-height: 42vh; overflow-y: auto; padding: 4px 0 14px; }
-    .msg { padding: 12px 14px; margin: 9px 0; border-radius: 14px; line-height: 1.45; white-space: pre-wrap; }
-    .system { background: #252e5b; color: #e2e8ff; }
-    .user { background: #5146a2; margin-left: 12%; }
-    form { display: flex; gap: 9px; }
-    input { min-width: 0; flex: 1; border: 1px solid #7784c977; border-radius: 13px;
-      background: #080f2b; color: white; padding: 14px; font: inherit; }
-    button { border: 0; border-radius: 13px; padding: 0 18px; color: white; font-weight: 650;
-      background: linear-gradient(135deg, #7568ed, #426bd2); cursor: pointer; }
-    button:active { transform: scale(.98); }
-    .actions { display: flex; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
-    .secondary { background: #26345f; padding: 10px 13px; }
-    footer { text-align: center; color: #8995c5; font-size: .8rem; padding: 22px 8px; }
-    @media (max-width: 480px) { .panel { padding: 15px; } form { flex-direction: column; } button { padding: 13px; } }
+      color: var(--muted); font-size: .9rem; margin-bottom: 12px; }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #f5c86b; margin-right: 7px; vertical-align: 1px; }
+    .dot.online { background: #67e6b2; }
+    .dot.offline { background: #ff8a8a; }
+
+    #messages { flex: 1; min-height: 140px; overflow-y: auto; padding: 4px 2px 14px;
+      display: flex; flex-direction: column; scroll-behavior: smooth; }
+    .msg { max-width: 88%; padding: 12px 14px; margin: 6px 0; border-radius: 16px;
+      line-height: 1.5; overflow-wrap: anywhere; }
+    .msg > :first-child { margin-top: 0; }
+    .msg > :last-child { margin-bottom: 0; }
+    .msg.assistant { background: #252e5b; color: #eef1ff; align-self: flex-start;
+      border-bottom-left-radius: 6px; }
+    .msg.user { background: linear-gradient(135deg, #5b4db0, #3f5fb8); color: #fff;
+      align-self: flex-end; border-bottom-right-radius: 6px; white-space: pre-wrap; }
+    .msg.error { background: #4a2340; color: #ffe3ec; align-self: flex-start;
+      border: 1px solid #ff8a8a66; border-bottom-left-radius: 6px; }
+    .msg h2, .msg h3, .msg h4 { margin: .8em 0 .4em; line-height: 1.25; }
+    .msg ul, .msg ol { margin: .4em 0; padding-left: 1.4em; }
+    .msg blockquote { margin: .5em 0; padding-left: .9em; border-left: 3px solid #8a72ed; color: var(--muted); }
+    .msg a { color: var(--focus); }
+    .msg code { background: #0a1030; padding: .12em .35em; border-radius: 6px;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .92em; }
+    .code-wrap { margin: .6em 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .code-head { display: flex; justify-content: space-between; align-items: center;
+      background: #0d1433; color: var(--muted); font-size: .8rem; padding: 6px 10px; }
+    .code-wrap pre { margin: 0; padding: 12px; overflow-x: auto; background: #080f2b; }
+    .code-wrap pre code { background: none; padding: 0; }
+    .copy-btn, .retry-btn { background: #26345f; color: #fff; border: 1px solid var(--border);
+      border-radius: 9px; padding: 5px 11px; font: inherit; font-size: .82rem; cursor: pointer; }
+    .retry-btn { margin-top: 9px; display: block; }
+
+    .thinking-dots span { display: inline-block; width: 7px; height: 7px; margin-right: 4px;
+      border-radius: 50%; background: #b3a8ff; animation: blink 1.2s infinite; }
+    .thinking-dots span:nth-child(2) { animation-delay: .2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: .4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; transform: translateY(0); }
+      40% { opacity: 1; transform: translateY(-3px); } }
+
+    form { display: flex; gap: 9px; align-items: flex-end; }
+    textarea { min-width: 0; flex: 1; resize: none; max-height: 160px; overflow-y: auto;
+      border: 1px solid #7784c999; border-radius: 13px; background: #080f2b; color: #fff;
+      padding: 13px 14px; font: inherit; line-height: 1.4; }
+    textarea::placeholder { color: #9aa8dd; }
+    #lock-form { display: flex; gap: 10px; margin-top: 12px; }
+    #lock-form[hidden] { display: none; }
+    #lock-password { flex: 1; min-width: 0; border-radius: 13px; padding: 14px;
+      border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; }
+    button.send { border: 0; border-radius: 13px; padding: 14px 20px; color: #fff;
+      font: inherit; font-weight: 650; background: linear-gradient(135deg, #7568ed, #426bd2); cursor: pointer; }
+    button.send:disabled { opacity: .45; cursor: not-allowed; }
+    button:active:not(:disabled) { transform: scale(.98); }
+    :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .hint { color: #9aa8dd; font-size: .78rem; margin-top: 8px; }
+    .actions { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+    .secondary { background: #26345f; color: #fff; border: 1px solid var(--border);
+      border-radius: 13px; padding: 10px 13px; font: inherit; font-weight: 600; cursor: pointer; }
+    footer { text-align: center; color: #a7b3e0; font-size: .8rem; padding: 16px 8px 2px; }
+
+    @media (max-width: 480px) {
+      main { padding: 12px 12px calc(12px + env(safe-area-inset-bottom)); }
+      header { padding: 16px 8px 14px; }
+      .orb { width: 56px; height: 56px; }
+      .panel { padding: 14px; }
+      .msg { max-width: 94%; }
+      #lock-form { display: flex; gap: 10px; margin-top: 12px; }
+    #lock-form[hidden] { display: none; }
+    #lock-password { flex: 1; min-width: 0; border-radius: 13px; padding: 14px;
+      border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; }
+    button.send { padding: 14px 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      #messages { scroll-behavior: auto; }
+    }
   </style>
 </head>
 <body>
-  <div class="stars"></div>
+  <div class="stars" aria-hidden="true"></div>
   <main>
     <header>
       <div class="orb" aria-hidden="true"></div>
@@ -53,68 +144,323 @@
     </header>
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
-        <span><span class="dot"></span><span id="status">Controllo server…</span></span>
-        <span>Versione 1.0.0</span>
+        <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
+        <span id="version">Versione 1.3.0</span>
       </div>
-      <div id="messages" aria-live="polite">
-        <div class="msg system">Benvenuto in ASTRA 6 UI. Sono Gemini, il tuo assistente AI.</div>
-      </div>
-      <form id="chat-form">
-        <input id="prompt" autocomplete="off" placeholder="Scrivi un messaggio…" aria-label="Messaggio">
-        <button type="submit">Invia</button>
+      <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
+      <form id="lock-form" hidden>
+        <input id="lock-password" type="password" autocomplete="current-password"
+          placeholder="Password per usare ASTRA" aria-label="Password">
+        <button class="send" type="submit">Sblocca</button>
       </form>
+      <form id="chat-form">
+        <textarea id="prompt" rows="1" maxlength="8000" autocomplete="off"
+          placeholder="Scrivi un messaggio…" aria-label="Messaggio"></textarea>
+        <button class="send" id="send" type="submit" disabled>Invia</button>
+      </form>
+      <div class="hint">Invio per inviare · Shift+Invio per andare a capo</div>
       <div class="actions">
-        <button class="secondary" id="refresh" type="button">Aggiorna schermata</button>
+        <button class="secondary" id="refresh" type="button">Aggiorna stato</button>
         <button class="secondary" id="clear" type="button">Nuova conversazione</button>
       </div>
     </section>
-    <footer>ASTRA 6 UI · Intelligenza artificiale Gemini</footer>
+    <footer>ASTRA 6 UI · Gemini reale tramite server</footer>
   </main>
   <script>
-    const messages = document.getElementById("messages");
+    "use strict";
+    const messagesEl = document.getElementById("messages");
     const promptInput = document.getElementById("prompt");
+    const sendButton = document.getElementById("send");
+    const statusLabel = document.getElementById("status");
+    const statusDot = document.getElementById("status-dot");
+
+    const lockForm = document.getElementById("lock-form");
+    const lockPassword = document.getElementById("lock-password");
+    let astraPassword = sessionStorage.getItem("astra-password") || "";
+    let history = [];       // scambi riusciti, inviati al server come contesto
+    let pending = false;    // una richiesta alla volta
+    let lastFailed = null;  // ultimo messaggio da poter riprovare
+
+    /* ---------- Markdown sicuro ----------
+       Prima si escapa TUTTO l'HTML, poi si applicano solo le regole
+       Markdown qui sotto: il testo dell'AI non può iniettare markup. */
+    function escapeHtml(text) {
+      return text.replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+    function renderInline(text) {
+      const codeSpans = [];
+      let out = escapeHtml(text).replace(/`([^`\n]+)`/g, (_m, code) => {
+        codeSpans.push("<code>" + code + "</code>");
+        return "\u0000" + (codeSpans.length - 1) + "\u0000";
+      });
+      out = out
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+          '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/__([^_]+)__/g, "<strong>$1</strong>")
+        .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+        .replace(/(^|[^_\w])_([^_\n]+)_/g, "$1<em>$2</em>");
+      return out.replace(/\u0000(\d+)\u0000/g, (_m, i) => codeSpans[Number(i)]);
+    }
+    function renderMarkdown(text) {
+      const lines = String(text).split("\n");
+      const html = [];
+      let paragraph = [], list = null, quote = [];
+      const flushParagraph = () => {
+        if (paragraph.length) html.push("<p>" + paragraph.map(renderInline).join("<br>") + "</p>");
+        paragraph = [];
+      };
+      const flushList = () => {
+        if (list) html.push("<" + list.type + ">" +
+          list.items.map((item) => "<li>" + renderInline(item) + "</li>").join("") +
+          "</" + list.type + ">");
+        list = null;
+      };
+      const flushQuote = () => {
+        if (quote.length) html.push("<blockquote>" + quote.map(renderInline).join("<br>") + "</blockquote>");
+        quote = [];
+      };
+      const flushAll = () => { flushParagraph(); flushList(); flushQuote(); };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const fence = line.match(/^```(\S*)\s*$/);
+        if (fence) {
+          flushAll();
+          const codeLines = [];
+          while (++i < lines.length && !/^```\s*$/.test(lines[i])) codeLines.push(lines[i]);
+          const code = codeLines.join("\n");
+          html.push(
+            '<div class="code-wrap"><div class="code-head"><span>' +
+            escapeHtml(fence[1] || "codice") +
+            '</span><button type="button" class="copy-btn" data-code="' +
+            encodeURIComponent(code) + '">Copia</button></div><pre><code>' +
+            escapeHtml(code) + "</code></pre></div>"
+          );
+          continue;
+        }
+        const heading = line.match(/^(#{1,4})\s+(.*)$/);
+        if (heading) {
+          flushAll();
+          const level = Math.min(heading[1].length + 1, 4);
+          html.push("<h" + level + ">" + renderInline(heading[2]) + "</h" + level + ">");
+          continue;
+        }
+        if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flushAll(); html.push("<hr>"); continue; }
+        const quoteLine = line.match(/^>\s?(.*)$/);
+        if (quoteLine) { flushParagraph(); flushList(); quote.push(quoteLine[1]); continue; }
+        const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+        const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+        if (ul || ol) {
+          flushParagraph(); flushQuote();
+          const type = ul ? "ul" : "ol";
+          if (!list || list.type !== type) { flushList(); list = { type, items: [] }; }
+          list.items.push((ul || ol)[1]);
+          continue;
+        }
+        if (!line.trim()) { flushAll(); continue; }
+        flushList(); flushQuote();
+        paragraph.push(line);
+      }
+      flushAll();
+      return html.join("");
+    }
+
+    /* ---------- Messaggi ---------- */
+    function scrollToBottom() {
+      requestAnimationFrame(() => { messagesEl.scrollTop = messagesEl.scrollHeight; });
+    }
     function addMessage(text, kind) {
       const el = document.createElement("div");
       el.className = "msg " + kind;
-      el.textContent = text;
-      messages.appendChild(el);
-      messages.scrollTop = messages.scrollHeight;
+      if (kind === "assistant") el.innerHTML = renderMarkdown(text);
+      else el.textContent = text;
+      messagesEl.appendChild(el);
+      scrollToBottom();
+      return el;
     }
+    function addError(text) {
+      const el = addMessage(text, "error");
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "retry-btn";
+      retry.textContent = "Riprova";
+      retry.addEventListener("click", () => {
+        if (!lastFailed || pending) return;
+        const message = lastFailed;
+        el.remove();
+        sendMessage(message, { isRetry: true });
+      });
+      el.appendChild(retry);
+      scrollToBottom();
+    }
+    function showWelcome() {
+      addMessage(
+        "Benvenuto in **ASTRA 6 UI**.\n\n" +
+        "Sono collegata a **Gemini reale** tramite il server: scrivimi un " +
+        "messaggio e ti rispondo con l'AI. Come posso aiutarti oggi?",
+        "assistant"
+      );
+    }
+
+    /* ---------- Stato connessione (controllo reale del server) ---------- */
     async function checkStatus() {
-      const label = document.getElementById("status");
       try {
         const response = await fetch("/api/status");
         if (!response.ok) throw new Error("offline");
         const data = await response.json();
-        label.textContent = data.status === "online" ? "Gemini AI collegata" : "Server non disponibile";
+        document.getElementById("version").textContent = "Versione " + data.version;
+        if (data.passwordProtected && !astraPassword) lockForm.hidden = false;
+        if (data.geminiConfigured) {
+          statusDot.className = "dot online";
+          statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "");
+        } else if (data.geminiPartiallyConfigured) {
+          statusDot.className = "dot";
+          statusLabel.textContent = "Configurazione Gemini incompleta";
+        } else {
+          statusDot.className = "dot offline";
+          statusLabel.textContent = "Gemini non configurata sul server";
+        }
       } catch {
-        label.textContent = "Server non raggiungibile";
+        statusDot.className = "dot offline";
+        statusLabel.textContent = "Server non raggiungibile";
       }
     }
-    document.getElementById("chat-form").addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const message = promptInput.value.trim();
-      if (!message) return;
-      addMessage(message, "user");
-      promptInput.value = "";
+
+    /* ---------- Invio ---------- */
+    function setPending(value) {
+      pending = value;
+      document.body.classList.toggle("thinking", value);
+      sendButton.disabled = value || !promptInput.value.trim();
+      sendButton.textContent = value ? "Invio…" : "Invia";
+    }
+    async function sendMessage(message, { isRetry = false } = {}) {
+      if (pending || !message) return;
+      document.body.classList.add("has-chat");
+      if (!isRetry) addMessage(message, "user");
+      setPending(true);
+      const thinking = document.createElement("div");
+      thinking.className = "msg assistant";
+      thinking.setAttribute("aria-label", "ASTRA sta pensando");
+      thinking.innerHTML = '<span class="thinking-dots" aria-hidden="true"><span></span><span></span><span></span></span> ASTRA sta pensando…';
+      messagesEl.appendChild(thinking);
+      scrollToBottom();
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 65_000);
       try {
         const response = await fetch("/api/chat", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message })
+          headers: { "Content-Type": "application/json", "x-astra-password": astraPassword },
+          body: JSON.stringify({ message, history }),
+          signal: controller.signal,
         });
-        const data = await response.json();
-        addMessage(data.reply || data.error || "Risposta non disponibile.", "system");
-      } catch {
-        addMessage("Non riesco a contattare il server locale.", "system");
+        const data = await response.json().catch(() => ({}));
+        thinking.remove();
+        if (!response.ok || !data.reply) {
+          if (data.passwordRequired) {
+            astraPassword = "";
+            sessionStorage.removeItem("astra-password");
+            lockForm.hidden = false;
+            lockPassword.focus();
+          }
+          throw new Error(data.error || "Risposta non disponibile.");
+        }
+        addMessage(data.reply, "assistant");
+        history.push({ role: "user", text: message }, { role: "model", text: data.reply });
+        history = history.slice(-20);
+        lastFailed = null;
+      } catch (error) {
+        thinking.remove();
+        lastFailed = message;
+        addError(
+          error.name === "AbortError"
+            ? "La risposta sta impiegando troppo tempo. Controlla la connessione e riprova."
+            : (error.message || "Non riesco a contattare il server locale.")
+        );
+        checkStatus();
+      } finally {
+        clearTimeout(timeout);
+        setPending(false);
+        promptInput.focus();
+      }
+    }
+
+    lockForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const candidate = lockPassword.value;
+      if (!candidate) return;
+      try {
+        const response = await fetch("/api/unlock", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: candidate }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || "Password non corretta.");
+        astraPassword = candidate;
+        sessionStorage.setItem("astra-password", candidate);
+        lockPassword.value = "";
+        lockForm.hidden = true;
+        addMessage("ASTRA sbloccata. Ora puoi chattare.", "assistant");
+        promptInput.focus();
+      } catch (error) {
+        addError(error.message || "Password non corretta.");
       }
     });
+
+    /* ---------- Composer ---------- */
+    function autoGrow() {
+      promptInput.style.height = "auto";
+      promptInput.style.height = Math.min(promptInput.scrollHeight, 160) + "px";
+      if (!pending) sendButton.disabled = !promptInput.value.trim();
+    }
+    promptInput.addEventListener("input", autoGrow);
+    promptInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        document.getElementById("chat-form").requestSubmit();
+      }
+    });
+    document.getElementById("chat-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const message = promptInput.value.trim();
+      if (!message || pending) return;
+      promptInput.value = "";
+      autoGrow();
+      sendMessage(message);
+    });
+
+    /* Pulsanti Copia nei blocchi di codice (delegazione) */
+    messagesEl.addEventListener("click", async (event) => {
+      const button = event.target.closest(".copy-btn");
+      if (!button) return;
+      try {
+        await navigator.clipboard.writeText(decodeURIComponent(button.dataset.code));
+        button.textContent = "Copiato ✓";
+      } catch {
+        button.textContent = "Copia non riuscita";
+      }
+      setTimeout(() => { button.textContent = "Copia"; }, 1600);
+    });
+
     document.getElementById("refresh").addEventListener("click", checkStatus);
     document.getElementById("clear").addEventListener("click", () => {
-      messages.replaceChildren();
-      addMessage("Nuova conversazione Gemini avviata.", "system");
+      if (pending) return;
+      history = [];
+      lastFailed = null;
+      messagesEl.replaceChildren();
+      document.body.classList.remove("has-chat");
+      showWelcome();
+      promptInput.focus();
     });
+
+    showWelcome();
     checkStatus();
+    autoGrow();
   </script>
 </body>
 </html>

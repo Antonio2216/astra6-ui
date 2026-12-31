@@ -1,59 +1,214 @@
-import 'dotenv/config';
-import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { GoogleGenAI } from '@google/genai';
+const express = require("express");
+const fs = require("fs");
+const crypto = require("crypto");
+const path = require("path");
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Caricamento minimale di .env (solo lato server, nessuna dipendenza extra).
+// Le variabili già presenti nell'ambiente hanno la precedenza.
+(function loadDotEnv() {
+  const envPath = path.join(__dirname, ".env");
+  let raw;
+  try {
+    raw = fs.readFileSync(envPath, "utf8");
+  } catch {
+    return; // .env locale facoltativo: su Render le variabili arrivano dalla Dashboard.
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (!match || line.trimStart().startsWith("#")) continue;
+    const [, key, rawValue] = match;
+    if (process.env[key] !== undefined) continue;
+    process.env[key] = rawValue.replace(/^(['"])(.*)\1$/, "$2");
+  }
+})();
+
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.HOST || "0.0.0.0";
+const VERSION = "1.3.0";
 
-if (!process.env.GEMINI_API_KEY) {
-  throw new Error('Chiave Gemini mancante');
+// Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
+// Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
+// ASTRA non inventa mai risposte senza il modello.
+const GEMINI_API_KEY = (process.env.GEMINI_API_KEY || "").trim();
+const GEMINI_MODEL = (process.env.GEMINI_MODEL || "").trim();
+const GEMINI_BASE_URL = (process.env.GEMINI_API_BASE_URL ||
+  "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
+const geminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_MODEL);
+
+// Protezione password della chat: la pagina resta pubblica (Google può
+// indicizzarla), ma solo chi conosce ASTRA_PASSWORD può usare Gemini e
+// consumare la quota. La password resta SOLO sul server (variabile
+// d'ambiente su Render), mai nel codice o su GitHub.
+const ASTRA_PASSWORD = process.env.ASTRA_PASSWORD || "";
+const passwordProtected = Boolean(ASTRA_PASSWORD);
+function passwordOk(candidate) {
+  if (!passwordProtected) return true;
+  if (typeof candidate !== "string" || !candidate) return false;
+  const a = crypto.createHash("sha256").update(candidate).digest();
+  const b = crypto.createHash("sha256").update(ASTRA_PASSWORD).digest();
+  return crypto.timingSafeEqual(a, b);
 }
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY
+app.disable("x-powered-by");
+app.use((req, res, next) => {
+  res.set({
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+  });
+  next();
 });
+app.use(express.json({ limit: "256kb" }));
+app.use(express.static(path.join(__dirname, "public"), { maxAge: "1h" }));
 
-app.use(express.json({ limit: '1mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// Limite semplice per proteggere la quota API se il server è esposto in LAN.
+const RATE_LIMIT = 30; // richieste al minuto per indirizzo IP
+const rateBuckets = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const bucket = (rateBuckets.get(ip) || []).filter((t) => now - t < 60_000);
+  bucket.push(now);
+  rateBuckets.set(ip, bucket);
+  return bucket.length > RATE_LIMIT;
+}
 
-app.get('/api/status', (_req, res) => {
+app.get("/api/status", (_req, res) => {
   res.json({
-    name: 'ASTRA 6 UI',
-    status: 'online',
-    version: '1.0.0',
-    mode: 'gemini'
+    name: "ASTRA 6 UI",
+    status: geminiConfigured ? "online" : "configuration_required",
+    version: VERSION,
+    mode: "gemini",
+    // Il nome del modello viene dalla configurazione, mai inventato nel codice.
+    model: geminiConfigured ? GEMINI_MODEL : null,
+    geminiConfigured,
+    // Segnala una configurazione a metà (chiave senza modello o viceversa)
+    // senza esporre alcun valore segreto.
+    geminiPartiallyConfigured: Boolean(GEMINI_API_KEY) !== Boolean(GEMINI_MODEL),
+    passwordProtected,
   });
 });
 
-app.post('/api/chat', async (req, res) => {
-  try {
-    const message = String(req.body?.message || '').trim();
+function cleanHistory(history) {
+  if (!Array.isArray(history)) return [];
+  return history
+    .slice(-20)
+    .filter(
+      (item) =>
+        item &&
+        (item.role === "user" || item.role === "model") &&
+        typeof item.text === "string" &&
+        item.text.trim()
+    )
+    .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 8000) }));
+}
 
-    if (!message) {
-      return res.status(400).json({
-        error: 'Scrivi prima un messaggio.'
-      });
+async function askGemini(message, history) {
+  const contents = [
+    ...history.map((item) => ({ role: item.role, parts: [{ text: item.text }] })),
+    { role: "user", parts: [{ text: message }] },
+  ];
+  const response = await fetch(
+    `${GEMINI_BASE_URL}/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY,
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice)." }],
+        },
+        contents,
+      }),
+      signal: AbortSignal.timeout(55_000),
     }
+  );
 
-    const response = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-      contents: message
-    });
+  if (!response.ok) {
+    // Non inoltrare mai al browser il corpo dell'errore upstream.
+    console.error(`Gemini ha risposto con stato HTTP ${response.status}`);
+    const error = new Error("gemini_http_error");
+    error.status = response.status;
+    throw error;
+  }
 
-    res.json({
-      reply: response.text || 'Nessuna risposta ricevuta.'
+  const data = await response.json();
+  const reply = (data?.candidates?.[0]?.content?.parts || [])
+    .map((part) => part.text || "")
+    .join("")
+    .trim();
+  if (!reply) throw new Error("gemini_empty_reply");
+  return reply;
+}
+
+// Verifica password per sbloccare la chat nel browser (tentativi limitati).
+const unlockBuckets = new Map();
+app.post("/api/unlock", (req, res) => {
+  const ip = req.ip || "unknown";
+  const now = Date.now();
+  const bucket = (unlockBuckets.get(ip) || []).filter((t) => now - t < 60_000);
+  bucket.push(now);
+  unlockBuckets.set(ip, bucket);
+  if (bucket.length > 10) {
+    return res.status(429).json({ error: "Troppi tentativi. Aspetta un minuto e riprova." });
+  }
+  if (!passwordProtected) return res.json({ ok: true, passwordProtected: false });
+  if (!passwordOk(req.body?.password)) {
+    return res.status(401).json({ error: "Password non corretta." });
+  }
+  res.json({ ok: true, passwordProtected: true });
+});
+
+app.post("/api/chat", async (req, res) => {
+  if (!passwordOk(req.get("x-astra-password"))) {
+    return res.status(401).json({ error: "Password richiesta: sblocca ASTRA per chattare.", passwordRequired: true });
+  }
+  const message = String(req.body?.message || "").trim();
+  if (!message) {
+    return res.status(400).json({ error: "Scrivi prima un messaggio." });
+  }
+  if (message.length > 8000) {
+    return res.status(400).json({ error: "Messaggio troppo lungo (massimo 8000 caratteri)." });
+  }
+  if (rateLimited(req.ip || "unknown")) {
+    return res.status(429).json({ error: "Troppe richieste ravvicinate. Aspetta un minuto e riprova." });
+  }
+
+  if (!geminiConfigured) {
+    return res.status(503).json({
+      error:
+        "Gemini non è configurata sul server: imposta GEMINI_API_KEY e " +
+        "GEMINI_MODEL nelle variabili d'ambiente di Render (o nel file .env " +
+        "in locale), poi riavvia il servizio.",
     });
+  }
+
+  try {
+    const reply = await askGemini(message, cleanHistory(req.body?.history));
+    res.json({ mode: "gemini", model: GEMINI_MODEL, reply });
   } catch (error) {
-    console.error('Errore Gemini:', error.message);
-    res.status(500).json({
-      error: 'Errore di comunicazione con Gemini.'
+    console.error("Errore chiamata Gemini:", error.name || "errore sconosciuto");
+    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
+    res.status(timedOut ? 504 : 502).json({
+      error: timedOut
+        ? "Gemini sta impiegando troppo tempo a rispondere."
+        : "Gemini non ha risposto correttamente. Controlla chiave, modello e connessione, poi riprova.",
     });
   }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log('ASTRA 6 UI con Gemini reale attiva sulla porta ' + PORT);
+// Errori JSON malformati ecc.: risposta pulita, niente stack trace al browser.
+// eslint-disable-next-line no-unused-vars
+app.use((err, _req, res, _next) => {
+  res.status(err.status || 500).json({ error: "Richiesta non valida." });
 });
+
+if (require.main === module) {
+  app.listen(PORT, HOST, () => {
+    console.log(`ASTRA 6 UI ${VERSION} su http://${HOST}:${PORT} (${geminiConfigured ? `Gemini reale: ${GEMINI_MODEL}` : "ATTENZIONE: Gemini non configurata (mancano GEMINI_API_KEY e/o GEMINI_MODEL)"})`);
+  });
+}
+
+module.exports = app;
