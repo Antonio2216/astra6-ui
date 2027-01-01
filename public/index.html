@@ -140,6 +140,10 @@
     button.send:disabled { opacity: .45; cursor: not-allowed; }
     button:active:not(:disabled) { transform: scale(.98); }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .providers { display: flex; gap: 8px; margin: 0 0 12px; }
+    .provider { flex: 1; border: 1px solid var(--border); background: #101a42cc; color: var(--muted, #aab6e8);
+      border-radius: 14px; padding: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    .provider[aria-pressed="true"] { background: linear-gradient(90deg,#6355d5,#2f9e8f); color: #fff; border-color: transparent; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
     .chip { border: 1px solid var(--border); background: #1b2758cc; color: var(--text);
       border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .86rem; cursor: pointer; }
@@ -197,7 +201,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.5.0</span>
+        <span id="version">Versione 1.6.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -205,6 +209,10 @@
           placeholder="Password per usare ASTRA" aria-label="Password">
         <button class="send" type="submit">Sblocca</button>
       </form>
+      <div class="providers" role="group" aria-label="Scegli intelligenza artificiale">
+        <button class="provider" id="provider-gemini" type="button" aria-pressed="true">✦ Gemini</button>
+        <button class="provider" id="provider-openai" type="button" aria-pressed="false">◎ ChatGPT</button>
+      </div>
       <div class="chips" aria-label="Esempi di domande">
         <button class="chip" type="button" data-prompt="🔮 Sfera di cristallo: dammi un messaggio chiaro di chiaroveggenza per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione">🔮 Sfera di cristallo</button>
         <button class="chip" type="button" data-prompt="Scrivimi un testo breve e bello">✍️ Scrivimi un testo</button>
@@ -412,6 +420,19 @@
       );
     }
 
+    let currentProvider = "gemini";
+    const providerButtons = {
+      gemini: document.getElementById("provider-gemini"),
+      openai: document.getElementById("provider-openai"),
+    };
+    function setProvider(provider) {
+      currentProvider = provider;
+      providerButtons.gemini.setAttribute("aria-pressed", String(provider === "gemini"));
+      providerButtons.openai.setAttribute("aria-pressed", String(provider === "openai"));
+    }
+    providerButtons.gemini.addEventListener("click", () => setProvider("gemini"));
+    providerButtons.openai.addEventListener("click", () => setProvider("openai"));
+
     /* ---------- Stato connessione (controllo reale del server) ---------- */
     async function checkStatus() {
       try {
@@ -422,7 +443,7 @@
         if (data.passwordProtected && !astraPassword) lockForm.hidden = false;
         if (data.geminiConfigured) {
           statusDot.className = "dot online";
-          statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "");
+          statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "") + (data.openaiConfigured ? " · ChatGPT collegata" : " · ChatGPT da collegare");
         } else if (data.geminiPartiallyConfigured) {
           statusDot.className = "dot";
           statusLabel.textContent = "Configurazione Gemini incompleta";
@@ -461,7 +482,7 @@
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-astra-password": astraPassword },
-          body: JSON.stringify({ message, history }),
+          body: JSON.stringify({ message, history, provider: currentProvider }),
           signal: controller.signal,
         });
         const data = await response.json().catch(() => ({}));

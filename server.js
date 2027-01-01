@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
@@ -35,6 +35,15 @@ const GEMINI_MODEL = (process.env.GEMINI_MODEL || "").trim();
 const GEMINI_BASE_URL = (process.env.GEMINI_API_BASE_URL ||
   "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
 const geminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_MODEL);
+
+// Collegamento facoltativo a ChatGPT tramite API OpenAI: chiave SOLO sul
+// server (variabile OPENAI_API_KEY su Render), mai nella pagina o su GitHub.
+const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || "").trim();
+const OPENAI_MODEL = (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
+const OPENAI_BASE_URL = (process.env.OPENAI_API_BASE_URL ||
+  "https://api.openai.com/v1").replace(/\/+$/, "");
+const openaiConfigured = Boolean(OPENAI_API_KEY && OPENAI_MODEL);
+const SYSTEM_PROMPT = "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro.";
 
 // Protezione password della chat: la pagina resta pubblica (Google può
 // indicizzarla), ma solo chi conosce ASTRA_PASSWORD può usare Gemini e
@@ -86,6 +95,8 @@ app.get("/api/status", (_req, res) => {
     // senza esporre alcun valore segreto.
     geminiPartiallyConfigured: Boolean(GEMINI_API_KEY) !== Boolean(GEMINI_MODEL),
     passwordProtected,
+    openaiConfigured,
+    openaiModel: openaiConfigured ? OPENAI_MODEL : null,
   });
 });
 
@@ -118,7 +129,7 @@ async function askGemini(message, history) {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro." }],
+          parts: [{ text: SYSTEM_PROMPT }],
         },
         contents,
       }),
@@ -140,6 +151,36 @@ async function askGemini(message, history) {
     .join("")
     .trim();
   if (!reply) throw new Error("gemini_empty_reply");
+  return reply;
+}
+
+async function askOpenAI(message, history) {
+  const messages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    ...history.map((item) => ({
+      role: item.role === "model" ? "assistant" : "user",
+      content: item.text,
+    })),
+    { role: "user", content: message },
+  ];
+  const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${OPENAI_API_KEY}`,
+    },
+    body: JSON.stringify({ model: OPENAI_MODEL, messages }),
+    signal: AbortSignal.timeout(55_000),
+  });
+  if (!response.ok) {
+    console.error(`OpenAI ha risposto con stato HTTP ${response.status}`);
+    const error = new Error("openai_http_error");
+    error.status = response.status;
+    throw error;
+  }
+  const data = await response.json();
+  const reply = (data?.choices?.[0]?.message?.content || "").trim();
+  if (!reply) throw new Error("openai_empty_reply");
   return reply;
 }
 
@@ -176,7 +217,16 @@ app.post("/api/chat", async (req, res) => {
     return res.status(429).json({ error: "Troppe richieste ravvicinate. Aspetta un minuto e riprova." });
   }
 
-  if (!geminiConfigured) {
+  const provider = req.body?.provider === "openai" ? "openai" : "gemini";
+  if (provider === "openai" && !openaiConfigured) {
+    return res.status(503).json({
+      error:
+        "ChatGPT non è ancora collegata: imposta OPENAI_API_KEY (e OPENAI_MODEL) " +
+        "nelle variabili d'ambiente di Render, poi riavvia il servizio. " +
+        "Intanto puoi usare Gemini.",
+    });
+  }
+  if (provider === "gemini" && !geminiConfigured) {
     return res.status(503).json({
       error:
         "Gemini non è configurata sul server: imposta GEMINI_API_KEY e " +
@@ -185,16 +235,24 @@ app.post("/api/chat", async (req, res) => {
     });
   }
 
+  const providerName = provider === "openai" ? "ChatGPT" : "Gemini";
   try {
-    const reply = await askGemini(message, cleanHistory(req.body?.history));
-    res.json({ mode: "gemini", model: GEMINI_MODEL, reply });
+    const history = cleanHistory(req.body?.history);
+    const reply = provider === "openai"
+      ? await askOpenAI(message, history)
+      : await askGemini(message, history);
+    res.json({
+      mode: provider,
+      model: provider === "openai" ? OPENAI_MODEL : GEMINI_MODEL,
+      reply,
+    });
   } catch (error) {
-    console.error("Errore chiamata Gemini:", error.name || "errore sconosciuto");
+    console.error(`Errore chiamata ${providerName}:`, error.name || "errore sconosciuto");
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
     res.status(timedOut ? 504 : 502).json({
       error: timedOut
-        ? "Gemini sta impiegando troppo tempo a rispondere."
-        : "Gemini non ha risposto correttamente. Controlla chiave, modello e connessione, poi riprova.",
+        ? `${providerName} sta impiegando troppo tempo a rispondere.`
+        : `${providerName} non ha risposto correttamente. Controlla chiave, modello, credito e connessione, poi riprova.`,
     });
   }
 });

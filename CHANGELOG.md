@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.6.0
+- Collegamento facoltativo a ChatGPT tramite API OpenAI: selettore Gemini/ChatGPT in pagina, chiave OPENAI_API_KEY e modello OPENAI_MODEL solo sul server.
+
 ## 1.5.0
 - Sfera di cristallo magica di chiaroveggenza (intrattenimento e riflessione) con pulsante dedicato e risposte Gemini in stile magico.
 - Augurio Buon 2027 per tutti gli spettatori che seguono il link.
