@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.4.0
+- Interfaccia grafica migliorata: sfondo cosmico più ricco, sfera con anello luminoso, titolo con gradiente, pannello vetro e pulsanti di esempio per iniziare la chat.
+
 ## 1.3.2
 - Pagina migliorata per Google: titolo e descrizione più chiari, indirizzo canonico, dati strutturati e sezione visibile che spiega cos'è ASTRA 6 UI.
 
