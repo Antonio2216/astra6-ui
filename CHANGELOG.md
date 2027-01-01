@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.3.2
+- Pagina migliorata per Google: titolo e descrizione più chiari, indirizzo canonico, dati strutturati e sezione visibile che spiega cos'è ASTRA 6 UI.
+
 ## 1.3.1
 - Aggiunto Google Analytics con banner di consenso: il tag Google viene caricato solo dopo Accetta; con Rifiuta non viene caricato.
 - Aggiunto pulsante Cookie nel footer per rivedere la scelta.

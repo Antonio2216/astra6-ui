@@ -4,13 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d24">
-  <title>ASTRA 6 UI</title>
-  <meta name="description" content="ASTRA 6 UI — interfaccia cosmica per un assistente AI collegato a Gemini reale tramite server.">
+  <title>ASTRA 6 UI — Assistente AI Gemini con interfaccia cosmica</title>
+  <meta name="description" content="ASTRA 6 UI è un'interfaccia cosmica per chattare con un assistente AI collegato a Gemini reale tramite server, con chat protetta da password.">
+  <link rel="canonical" href="https://astra6-ui-6.onrender.com/">
   <meta name="google-site-verification" content="z9iJMPzGa4MGNDQ9avNt24X7NMQ6XJAeOyEHcfSoA0w">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="ASTRA 6 UI">
-  <meta property="og:description" content="Interfaccia cosmica · Assistente AI Gemini">
+  <meta property="og:title" content="ASTRA 6 UI — Assistente AI Gemini">
+  <meta property="og:description" content="Interfaccia cosmica per chattare con un assistente AI collegato a Gemini reale tramite server.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://astra6-ui-6.onrender.com/">
+  <meta property="og:site_name" content="ASTRA 6 UI">
+  <meta property="og:locale" content="it_IT">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ASTRA 6 UI — Assistente AI Gemini">
+  <meta name="twitter:description" content="Interfaccia cosmica per chattare con un assistente AI collegato a Gemini reale tramite server.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "ASTRA 6 UI",
+    "url": "https://astra6-ui-6.onrender.com/",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "it-IT",
+    "description": "Interfaccia cosmica per chattare con un assistente AI collegato a Gemini reale tramite server, con chat protetta da password."
+  }
+  </script>
   <style>
     :root {
       color-scheme: dark;
@@ -127,6 +146,11 @@
     .cookie-actions button { flex: 1 1 150px; }
     .footer-link { border: 0; background: none; color: inherit; font: inherit;
       text-decoration: underline; cursor: pointer; padding: 0; }
+    .about { margin-top: 16px; border: 1px solid var(--border); background: #0d1433b8;
+      border-radius: 20px; padding: 18px; line-height: 1.6; }
+    .about h2 { margin: 0 0 10px; font-size: 1.15rem; }
+    .about p { margin: 0 0 10px; color: var(--muted); }
+    .about ul { margin: 0; padding-left: 1.25em; color: var(--muted); }
     footer { text-align: center; color: #a7b3e0; font-size: .8rem; padding: 16px 8px 2px; }
 
     @media (max-width: 480px) {
@@ -158,7 +182,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.3.1</span>
+        <span id="version">Versione 1.3.2</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -176,6 +200,15 @@
         <button class="secondary" id="refresh" type="button">Aggiorna stato</button>
         <button class="secondary" id="clear" type="button">Nuova conversazione</button>
       </div>
+    </section>
+    <section class="about" aria-labelledby="about-astra">
+      <h2 id="about-astra">Cos'è ASTRA 6 UI?</h2>
+      <p>ASTRA 6 UI è un'interfaccia cosmica creata da Antonio per chattare con un assistente di intelligenza artificiale collegato a Gemini reale tramite server. Può aiutare a scrivere testi, fare domande, cercare idee e ricevere spiegazioni in italiano.</p>
+      <ul>
+        <li>Chat con Gemini reale, senza risposte demo.</li>
+        <li>Interfaccia cosmica pensata per telefono e computer.</li>
+        <li>Chat protetta da password per proteggere la quota Gemini.</li>
+      </ul>
     </section>
     <footer>ASTRA 6 UI · Gemini reale tramite server · <button class="footer-link" id="cookie-settings" type="button">Cookie</button></footer>
   </main>
