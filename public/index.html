@@ -61,6 +61,8 @@
       background: radial-gradient(circle at 30% 25%, #fff 0 3%, #a9d8ff 8%, #8a72ed 38%, #24245d 72%);
       box-shadow: 0 0 30px #8e8bff, 0 0 75px #6355d577;
       transition: width .35s ease, height .35s ease, margin .35s ease; }
+    .orb::before { content: "✦"; position: absolute; inset: 0; display: grid; place-items: center;
+      color: #ffffffcc; font-size: 1.5rem; text-shadow: 0 0 14px #fff, 0 0 26px #a9d8ff; }
     .orb::after { content: ""; position: absolute; inset: -13px; border-radius: 50%;
       border: 1px solid #a9d8ff66; border-top-color: #fff; border-bottom-color: #8a72ed;
       transform: rotate(-18deg) scaleY(.38); box-shadow: 0 0 18px #6355d566; }
@@ -77,6 +79,9 @@
     body.has-chat h1 { font-size: 1.15rem; }
     body.has-chat .sub { display: none; }
 
+    .newyear { margin: 12px auto 0; max-width: 560px; padding: 10px 16px; border-radius: 999px;
+      border: 1px solid #f5d76e66; background: linear-gradient(90deg,#3b2f6b99,#6d5df655,#3b2f6b99);
+      color: #ffe9a8; font-weight: 700; text-align: center; box-shadow: 0 0 22px #f5d76e33; }
     .panel { flex: 1; background: linear-gradient(160deg, #16204de8, #0b1233e6); display: flex; flex-direction: column; min-height: 0;
       border: 1px solid var(--border); border-radius: 24px;
       padding: 18px; box-shadow: 0 18px 55px #0005; backdrop-filter: blur(12px); }
@@ -187,11 +192,12 @@
       <div class="orb" aria-hidden="true"></div>
       <h1>ASTRA 6 UI</h1>
       <div class="sub">Interfaccia cosmica · Assistente AI Gemini</div>
+      <p class="newyear">✨ Buon 2027 a tutti gli spettatori che seguono questo link! ✨</p>
     </header>
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.4.0</span>
+        <span id="version">Versione 1.5.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -200,6 +206,7 @@
         <button class="send" type="submit">Sblocca</button>
       </form>
       <div class="chips" aria-label="Esempi di domande">
+        <button class="chip" type="button" data-prompt="🔮 Sfera di cristallo: dammi un messaggio chiaro di chiaroveggenza per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione">🔮 Sfera di cristallo</button>
         <button class="chip" type="button" data-prompt="Scrivimi un testo breve e bello">✍️ Scrivimi un testo</button>
         <button class="chip" type="button" data-prompt="Dammi un'idea originale per oggi">💡 Dammi un'idea</button>
         <button class="chip" type="button" data-prompt="Spiegami una cosa interessante sullo spazio">🌌 Parliamo di spazio</button>

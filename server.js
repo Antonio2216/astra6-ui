@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "1.4.0";
+const VERSION = "1.5.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
@@ -118,7 +118,7 @@ async function askGemini(message, history) {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice)." }],
+          parts: [{ text: "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro." }],
         },
         contents,
       }),

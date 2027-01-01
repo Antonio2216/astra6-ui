@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+- Sfera di cristallo magica di chiaroveggenza (intrattenimento e riflessione) con pulsante dedicato e risposte Gemini in stile magico.
+- Augurio Buon 2027 per tutti gli spettatori che seguono il link.
+
 ## 1.4.0
 - Interfaccia grafica migliorata: sfondo cosmico più ricco, sfera con anello luminoso, titolo con gradiente, pannello vetro e pulsanti di esempio per iniziare la chat.
 
