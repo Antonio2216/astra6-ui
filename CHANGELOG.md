@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+- Aggiunto Google Analytics con banner di consenso: il tag Google viene caricato solo dopo Accetta; con Rifiuta non viene caricato.
+- Aggiunto pulsante Cookie nel footer per rivedere la scelta.
+
 ## 1.3.0
 - Protezione con password della chat (`ASTRA_PASSWORD` sul server): la pagina resta pubblica e indicizzabile da Google, ma solo chi conosce la password può usare Gemini e consumare la quota.
 - Meta description/Open Graph, `robots.txt` e `sitemap.xml` per Google Search Console.
