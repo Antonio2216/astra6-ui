@@ -59,8 +59,10 @@ HOST=127.0.0.1 npm start
 ```
 
 ## Contenuto
-- `server.js`: server Express, API `/api/status` e `/api/chat`,
-  integrazione Gemini reale e obbligatoria lato server, limiti di sicurezza.
+- `server.js`: server Express, API `/api/status`, `/api/chat` e
+  `/api/live-token`, integrazione Gemini reale lato server e limiti di sicurezza.
+- `public/gemini-live.js`: Gemini Live vocale con token temporaneo,
+  microfono, audio attivabile, volume 0-100% e trascrizione.
 - `public/index.html`: interfaccia grafica cosmica (Markdown sicuro,
   composer con Invio/Shift+Invio, indicatore "sta pensando", riprova
   in caso di errore, header compatto su mobile).
@@ -118,3 +120,10 @@ Imposta `ASTRA_PASSWORD` nelle variabili d'ambiente di Render (mai su GitHub).
 La pagina di ASTRA resta pubblica e trovabile su Google, ma per chattare
 serve la password: così nessuno può consumare la tua quota Gemini.
 `/api/status` resta pubblico per i controlli di Render e Better Stack.
+
+## Gemini Live
+Gemini Live usa la stessa `GEMINI_API_KEY` lato server e, per impostazione
+predefinita, il modello `gemini-live-1`. Su Render puoi facoltativamente
+impostare `GEMINI_LIVE_MODEL` e `GEMINI_LIVE_VOICE`. Il browser non riceve
+mai la chiave: dopo lo sblocco con `ASTRA_PASSWORD`, il server crea un token
+temporaneo valido per una sola sessione Live.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3.0
+- Gemini Live vocale reale nell'ASTRA attuale: Avvia Gemini Live, Termina Live, audio attivabile e volume regolabile da 0% a 100% (predefinito 100%).
+- Collegamento sicuro con token temporaneo creato dal server dopo lo sblocco con password; la chiave Gemini non viene mai inviata al browser.
+- Trascrizione in italiano di ciò che dici e della risposta di Gemini, chiusura automatica dopo 10 minuti per proteggere la quota e messaggi chiari per microfono, quota o modello non disponibile.
+- Modello vocale predefinito `gemini-live-1`, modificabile su Render con `GEMINI_LIVE_MODEL`; voce modificabile con `GEMINI_LIVE_VOICE`.
+- Conservati Gemini, Groq, Auto, stili, Sfera LIVE, Terra ↔ Saturno, Chi siamo, augurio Lyudmyla, password, Analytics con consenso e tag Search Console.
+
 ## 2.2.0
 - Nuova sezione Chi siamo: Antonio, sviluppatore e ideatore di ASTRA 6 UI, e la missione del progetto.
 - Augurio speciale dell'intelligenza artificiale per Lyudmyla, madre di Antonio, con voce dell'intelligenza artificiale, controllo del volume e pulsante per copiarlo.

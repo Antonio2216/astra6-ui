@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
@@ -35,6 +35,11 @@ const GEMINI_MODEL = (process.env.GEMINI_MODEL || "").trim();
 const GEMINI_BASE_URL = (process.env.GEMINI_API_BASE_URL ||
   "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
 const geminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_MODEL);
+// Gemini Live usa un modello vocale dedicato. Il valore predefinito è il
+// modello Live stabile; Antonio può cambiarlo da Render senza toccare il codice.
+const GEMINI_LIVE_MODEL = (process.env.GEMINI_LIVE_MODEL || "gemini-live-1").trim();
+const GEMINI_LIVE_VOICE = (process.env.GEMINI_LIVE_VOICE || "Kore").trim();
+const geminiLiveConfigured = Boolean(GEMINI_API_KEY && GEMINI_LIVE_MODEL);
 
 // Collegamento facoltativo a Groq: chiave SOLO sul server (variabile
 // GROQ_API_KEY su Render), mai nella pagina o su GitHub. Groq offre un
@@ -115,6 +120,8 @@ app.get("/api/status", (_req, res) => {
     // senza esporre alcun valore segreto.
     geminiPartiallyConfigured: Boolean(GEMINI_API_KEY) !== Boolean(GEMINI_MODEL),
     passwordProtected,
+    geminiLiveConfigured,
+    geminiLiveModel: geminiLiveConfigured ? GEMINI_LIVE_MODEL : null,
     groqConfigured,
     groqModel: groqConfigured ? GROQ_MODEL : null,
   });
@@ -212,6 +219,103 @@ async function askGroq(message, history, style = "normale") {
   if (!reply) throw new Error("groq_empty_reply");
   return reply;
 }
+
+
+// Gemini Live: il server crea un token temporaneo vincolato a una sola
+// sessione. La chiave Gemini vera non viene mai inviata al browser.
+const liveTokenBuckets = new Map();
+function liveSetup(minimal = false) {
+  const setup = {
+    model: `models/${GEMINI_LIVE_MODEL}`,
+    generationConfig: {
+      responseModalities: ["AUDIO"],
+      temperature: 0.7,
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: { voiceName: GEMINI_LIVE_VOICE },
+        },
+      },
+    },
+  };
+  if (!minimal) {
+    setup.systemInstruction = {
+      parts: [{ text: SYSTEM_PROMPT + " Stai parlando a voce in Gemini Live: rispondi in italiano, in modo naturale, breve e chiaro. Se Antonio chiede astrologia o sfera di cristallo, usa simboli e consigli pratici ricordando che è intrattenimento e riflessione." }],
+    };
+    setup.inputAudioTranscription = {};
+    setup.outputAudioTranscription = {};
+    setup.realtimeInputConfig = {
+      automaticActivityDetection: {
+        disabled: false,
+        silenceDurationMs: 900,
+        prefixPaddingMs: 300,
+      },
+    };
+  }
+  return setup;
+}
+
+async function createLiveToken(minimal = false) {
+  const now = Date.now();
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/auth_tokens", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": GEMINI_API_KEY,
+    },
+    body: JSON.stringify({
+      uses: 1,
+      expireTime: new Date(now + 15 * 60 * 1000).toISOString(),
+      newSessionExpireTime: new Date(now + 2 * 60 * 1000).toISOString(),
+      bidiGenerateContentSetup: liveSetup(minimal),
+    }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = await response.json().catch(() => ({}));
+  return { response, data };
+}
+
+app.post("/api/live-token", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (!passwordOk(req.get("x-astra-password"))) {
+    return res.status(401).json({ error: "Password richiesta: sblocca ASTRA per usare Gemini Live.", passwordRequired: true });
+  }
+  if (!geminiLiveConfigured) {
+    return res.status(503).json({ error: "Gemini Live non è configurata sul server: controlla GEMINI_API_KEY e GEMINI_LIVE_MODEL su Render." });
+  }
+  const ip = req.ip || "unknown";
+  const now = Date.now();
+  const bucket = (liveTokenBuckets.get(ip) || []).filter((t) => now - t < 60_000);
+  bucket.push(now);
+  liveTokenBuckets.set(ip, bucket);
+  if (bucket.length > 6) {
+    return res.status(429).json({ error: "Troppi avvii Gemini Live ravvicinati. Aspetta un minuto e riprova." });
+  }
+
+  try {
+    let { response, data } = await createLiveToken(false);
+    // Se Google rifiuta qualche campo facoltativo della configurazione
+    // vincolata, riprova una sola volta con modello e audio vincolati.
+    if (!response.ok && response.status === 400) {
+      console.error("Token Gemini Live completo rifiutato; provo la configurazione essenziale.");
+      ({ response, data } = await createLiveToken(true));
+    }
+    if (!response.ok || !data?.name) {
+      console.error(`Creazione token Gemini Live fallita con stato HTTP ${response.status}`);
+      return res.status(502).json({
+        error: "Gemini Live non ha accettato l'avvio. Controlla su Google AI Studio che il modello Live sia disponibile per la tua chiave e che la quota gratuita non sia finita.",
+      });
+    }
+    return res.json({
+      token: data.name,
+      model: GEMINI_LIVE_MODEL,
+      setup: liveSetup(false),
+      expiresAt: data.expireTime || null,
+    });
+  } catch (error) {
+    console.error("Errore creazione token Gemini Live:", error.name || "errore sconosciuto");
+    return res.status(502).json({ error: "Non riesco a collegare Gemini Live in questo momento. Controlla la connessione e riprova." });
+  }
+});
 
 // Verifica password per sbloccare la chat nel browser (tentativi limitati).
 const unlockBuckets = new Map();

@@ -168,6 +168,21 @@
     .crystal-live.listening { animation: crystalPulse 1.15s ease-in-out infinite; }
     @keyframes crystalPulse { 50% { transform: scale(1.06); box-shadow: 0 0 42px #ffb3d9, 0 0 105px #8a72ed99, inset -18px -22px 38px #090d2455; } }
     .crystal-status { color: var(--muted); font-size: .86rem; max-width: 520px; }
+    .gemini-live-box { margin: 0 0 14px; border: 1px solid #8fd8ff66; border-radius: 18px; padding: 16px;
+      background: linear-gradient(145deg,#10245ccc,#24124dcc); box-shadow: 0 12px 34px #0006; }
+    .gemini-live-box h2 { margin: 0 0 6px; font-size: 1.15rem; }
+    .gemini-live-box p { margin: 0 0 13px; color: var(--muted); line-height: 1.5; }
+    .gemini-live-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+    .gemini-live-actions button { flex: 1 1 150px; border: 1px solid var(--border); border-radius: 13px;
+      padding: 13px 12px; color: #fff; background: #26345f; font: inherit; font-weight: 750; cursor: pointer; }
+    #gemini-live-start { background: linear-gradient(90deg,#6355d5,#2f9e8f); border-color: transparent; }
+    #gemini-live-stop { background: linear-gradient(90deg,#7f1d4d,#4c1d95); }
+    .gemini-live-actions button:disabled { opacity: .45; cursor: not-allowed; }
+    .gemini-live-volume { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: #eef1ff; font-weight: 700; }
+    .gemini-live-volume input { flex: 1; min-width: 110px; accent-color: #8fd8ff; }
+    .gemini-live-status { margin-top: 11px; color: #c9f7ff; line-height: 1.45; }
+    .gemini-live-transcript { margin-top: 11px; padding: 12px; border-radius: 13px; background: #050b24aa;
+      color: #eef1ff; line-height: 1.55; white-space: pre-wrap; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
     .chip { border: 1px solid var(--border); background: #1b2758cc; color: var(--text);
       border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .86rem; cursor: pointer; }
@@ -253,13 +268,13 @@
     <header>
       <div class="orb" aria-hidden="true"></div>
       <h1>ASTRA 6 UI</h1>
-      <div class="sub">Interfaccia cosmica migliorata · Gemini e Groq · Terra ↔ Saturno</div>
+      <div class="sub">Interfaccia cosmica migliorata · Gemini Live · Gemini e Groq · Terra ↔ Saturno</div>
       <p class="newyear">🪐 Buon 2027 dalla Terra a Saturno, sotto la stella luminosa di ogni mamma ✨</p>
     </header>
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 2.2.0</span>
+        <span id="version">Versione 2.3.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -282,6 +297,23 @@
         <button class="crystal-live" id="crystal-live" type="button" aria-pressed="false" aria-label="Sfera di cristallo LIVE: tocca e parla con Gemini">Sfera LIVE<br>Gemini</button>
         <div class="crystal-status" id="crystal-status" role="status">Tocca la sfera, parla in italiano e tocca di nuovo per fermare: Gemini risponde in LIVE con un consiglio simbolico.</div>
       </div>
+      <section class="gemini-live-box" aria-labelledby="gemini-live-title">
+        <h2 id="gemini-live-title">🎙️ Gemini Live</h2>
+        <p>Parla a voce con Gemini in tempo reale. Prima sblocca ASTRA con la password: la chiave Gemini resta sul server e la sessione si chiude dopo 10 minuti per proteggere la quota.</p>
+        <div class="gemini-live-actions">
+          <button id="gemini-live-start" type="button">🎙️ Avvia Gemini Live</button>
+          <button id="gemini-live-stop" type="button" disabled>■ Termina Live</button>
+          <button id="gemini-live-audio" type="button" aria-pressed="true">🔊 Audio attivo</button>
+        </div>
+        <div class="gemini-live-volume">
+          <label for="gemini-live-volume">🔊 Volume Gemini</label>
+          <input id="gemini-live-volume" type="range" min="0" max="100" step="1" value="100" aria-label="Volume Gemini Live da zero a cento per cento">
+          <output id="gemini-live-volume-value" for="gemini-live-volume">100%</output>
+        </div>
+        <div class="gemini-live-status" id="gemini-live-status" role="status">Controllo Gemini Live…</div>
+        <div class="gemini-live-transcript" id="gemini-live-transcript" aria-live="polite" hidden></div>
+        <div class="hint">Gemini Live richiede il permesso del microfono e una connessione HTTPS. L'audio viene inviato a Google solo mentre la sessione è attiva.</div>
+      </section>
       <div class="chips" aria-label="Esempi di domande">
         <button class="chip" type="button" data-prompt="🔮 Astrologia e sfera di cristallo: dammi un messaggio simbolico per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione. Ricorda che è intrattenimento e riflessione, non una vera previsione">🔮 Astrologia</button>
         <button class="chip" type="button" data-prompt="Scrivimi un testo breve e bello">✍️ Scrivimi un testo</button>
@@ -315,6 +347,7 @@
         <li>Chat con Gemini reale e Groq gratuita entro i limiti del piano, senza risposte demo.</li>
         <li>Interfaccia cosmica pensata per telefono e computer.</li>
         <li>Sfera di cristallo LIVE al centro: tocchi, parli in italiano e Gemini risponde con un consiglio simbolico.</li>
+        <li>Gemini Live vocale in tempo reale, protetta da password, con audio attivabile e volume regolabile da 0% a 100%.</li>
         <li>Chat protetta da password per proteggere la quota Gemini.</li>
       </ul>
       <nav class="content-links" aria-label="Pagine di ASTRA">
@@ -326,7 +359,7 @@
     <section class="about" aria-labelledby="chi-siamo">
       <h2 id="chi-siamo">Chi siamo</h2>
       <p><strong>Antonio</strong> è uno sviluppatore e un idealista, ideatore di ASTRA 6 UI. È curioso sotto gli aspetti della <strong>filosofia esoterica</strong> e della <strong>tecnologia avanzata</strong>: unisce questi due mondi per rendere l'intelligenza artificiale più vicina, semplice e luminosa, anche dal telefono.</p>
-      <p>ASTRA unisce la tecnologia di <strong>Gemini</strong> e <strong>Groq</strong> a un'esperienza cosmica: conversazione in italiano, dettatura vocale, Sfera di cristallo LIVE e contenuti di astrologia simbolica come intrattenimento e riflessione.</p>
+      <p>ASTRA unisce la tecnologia di <strong>Gemini</strong> e <strong>Groq</strong> a un'esperienza cosmica: conversazione in italiano, Gemini Live vocale, dettatura vocale, Sfera di cristallo LIVE e contenuti di astrologia simbolica come intrattenimento e riflessione.</p>
       <ul>
         <li><strong>La nostra missione:</strong> aiutare le persone a scrivere, imparare, trovare idee e riflettere con serenità.</li>
         <li><strong>Il nostro stile:</strong> tecnologia vera, parole semplici e un po' di magia.</li>
@@ -914,5 +947,6 @@
     checkStatus();
     autoGrow();
   </script>
+  <script src="/gemini-live.js" defer></script>
 </body>
 </html>
