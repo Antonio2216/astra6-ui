@@ -1,5 +1,8 @@
 # Changelog
 
+## 2.1.1
+- Correzione del file delle dipendenze che impediva a Render di installare ASTRA 2.1.0.
+
 ## 2.1.0
 - Gemini e Groq migliorate: pulsante Auto che sceglie l'AI e, se la prima non risponde, prova automaticamente l'altra.
 - Nuovi stili di risposta: Normale, Breve, Creativa e Astrologia simbolica.
