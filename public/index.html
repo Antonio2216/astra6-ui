@@ -149,6 +149,20 @@
     .provider { flex: 1; border: 1px solid var(--border); background: #101a42cc; color: var(--muted, #aab6e8);
       border-radius: 14px; padding: 10px; font: inherit; font-weight: 700; cursor: pointer; }
     .provider[aria-pressed="true"] { background: linear-gradient(90deg,#6355d5,#2f9e8f); color: #fff; border-color: transparent; }
+    .provider small { display: block; margin-top: 4px; font-size: .72rem; font-weight: 600; opacity: .92; }
+    .provider small.connected { color: #8ff5c8; }
+    .provider small.disconnected { color: #ffd28a; }
+    .crystal-live-wrap { display: grid; justify-items: center; gap: 8px; margin: 4px 0 14px; text-align: center; }
+    .crystal-live { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 1px solid #c4b5fd99;
+      color: #fff; cursor: pointer; font: inherit; font-weight: 800; line-height: 1.25;
+      background: radial-gradient(circle at 32% 24%, #fff 0 4%, #a9d8ff 13%, #8a72ed 42%, #25245f 76%);
+      box-shadow: 0 0 28px #8e8bff, 0 0 72px #6355d566, inset -18px -22px 38px #090d2455; }
+    .crystal-live::before { content: "🔮"; display: block; font-size: 2rem; margin-bottom: 5px; text-shadow: 0 0 18px #fff; }
+    .crystal-live::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; border: 1px solid #a9d8ff66;
+      border-top-color: #fff; border-bottom-color: #8a72ed; transform: rotate(-18deg) scaleY(.38); pointer-events: none; }
+    .crystal-live.listening { animation: crystalPulse 1.15s ease-in-out infinite; }
+    @keyframes crystalPulse { 50% { transform: scale(1.06); box-shadow: 0 0 42px #ffb3d9, 0 0 105px #8a72ed99, inset -18px -22px 38px #090d2455; } }
+    .crystal-status { color: var(--muted); font-size: .86rem; max-width: 520px; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 12px; }
     .chip { border: 1px solid var(--border); background: #1b2758cc; color: var(--text);
       border-radius: 999px; padding: 8px 12px; font: inherit; font-size: .86rem; cursor: pointer; }
@@ -206,7 +220,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.8.0</span>
+        <span id="version">Versione 1.9.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -215,8 +229,12 @@
         <button class="send" type="submit">Sblocca</button>
       </form>
       <div class="providers" role="group" aria-label="Scegli intelligenza artificiale">
-        <button class="provider" id="provider-gemini" type="button" aria-pressed="true">✦ Gemini</button>
-        <button class="provider" id="provider-groq" type="button" aria-pressed="false">◎ Groq</button>
+        <button class="provider" id="provider-gemini" type="button" aria-pressed="true">✦ Gemini<small id="gemini-connection">verifica collegamento…</small></button>
+        <button class="provider" id="provider-groq" type="button" aria-pressed="false">◎ Groq<small id="groq-connection">verifica collegamento…</small></button>
+      </div>
+      <div class="crystal-live-wrap">
+        <button class="crystal-live" id="crystal-live" type="button" aria-pressed="false" aria-label="Sfera di cristallo LIVE: tocca e parla con Gemini">Sfera LIVE<br>Gemini</button>
+        <div class="crystal-status" id="crystal-status" role="status">Tocca la sfera, parla in italiano e tocca di nuovo per fermare: Gemini risponde in LIVE con un consiglio simbolico.</div>
       </div>
       <div class="chips" aria-label="Esempi di domande">
         <button class="chip" type="button" data-prompt="🔮 Astrologia e sfera di cristallo: dammi un messaggio simbolico per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione. Ricorda che è intrattenimento e riflessione, non una vera previsione">🔮 Astrologia</button>
@@ -242,7 +260,7 @@
       <ul>
         <li>Chat con Gemini reale e Groq gratuita entro i limiti del piano, senza risposte demo.</li>
         <li>Interfaccia cosmica pensata per telefono e computer.</li>
-        <li>Dettatura vocale in italiano con il pulsante microfono.</li>
+        <li>Sfera di cristallo LIVE al centro: tocchi, parli in italiano e Gemini risponde con un consiglio simbolico.</li>
         <li>Chat protetta da password per proteggere la quota Gemini.</li>
       </ul>
     </section>
@@ -421,7 +439,7 @@
     function showWelcome() {
       addMessage(
         "Benvenuto in **ASTRA 6 UI**.\n\n" +
-        "Sono collegata a **Gemini reale** e a **Groq** tramite il server: scrivimi un " +
+        "Sono collegata a **Gemini reale** e a **Groq** tramite il server. Tocca la **Sfera LIVE** e parla, oppure scrivimi un " +
         "messaggio e ti rispondo con l'AI. Come posso aiutarti oggi?",
         "assistant"
       );
@@ -448,6 +466,12 @@
         const data = await response.json();
         document.getElementById("version").textContent = "Versione " + data.version;
         if (data.passwordProtected && !astraPassword) lockForm.hidden = false;
+        const geminiConnection = document.getElementById("gemini-connection");
+        const groqConnection = document.getElementById("groq-connection");
+        geminiConnection.textContent = data.geminiConfigured ? "● collegata e verificata" : "○ da collegare";
+        geminiConnection.className = data.geminiConfigured ? "connected" : "disconnected";
+        groqConnection.textContent = data.groqConfigured ? "● collegata e verificata" : "○ da collegare";
+        groqConnection.className = data.groqConfigured ? "connected" : "disconnected";
         if (data.geminiConfigured) {
           statusDot.className = "dot online";
           statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "") + (data.groqConfigured ? " · Groq collegata" : " · Groq da collegare");
@@ -563,6 +587,9 @@
     /* ---------- Dettatura vocale in italiano ---------- */
     const voiceButton = document.getElementById("voice");
     const voiceHint = document.getElementById("voice-hint");
+    const crystalButton = document.getElementById("crystal-live");
+    const crystalStatus = document.getElementById("crystal-status");
+    let crystalMode = false;
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     let recognition = null;
     let listening = false;
@@ -575,14 +602,38 @@
       voiceButton.setAttribute("aria-pressed", String(value));
       voiceButton.setAttribute("aria-label", value ? "Ferma la dettatura" : "Detta un messaggio");
       voiceButton.title = value ? "Ferma la dettatura" : "Detta un messaggio";
+      crystalButton.classList.toggle("listening", value && crystalMode);
+      crystalButton.setAttribute("aria-pressed", String(value && crystalMode));
       voiceHint.textContent = value
-        ? "🎙️ Sto ascoltando… parla in italiano, poi tocca di nuovo il microfono per fermare."
+        ? "🎙️ Sto ascoltando… parla in italiano, poi tocca di nuovo il microfono o la sfera per fermare."
         : "Tocca 🎙️ per dettare in italiano · Invio per inviare · Shift+Invio per andare a capo";
+      if (value && crystalMode) {
+        crystalStatus.textContent = "🔮 Sfera LIVE in ascolto… fai la tua domanda a voce, poi tocca di nuovo la sfera.";
+      }
+    }
+    function sendCrystalQuestion(spoken) {
+      const question = spoken.trim() || "Dammi un messaggio simbolico per oggi";
+      const message = "🔮 Sfera di cristallo LIVE: " + question +
+        ". Rispondi in italiano con un simbolo, un consiglio pratico di chiaroveggenza simbolica e un piccolo esercizio di intuizione. Ricorda con gentilezza che è intrattenimento e riflessione, non una vera previsione.";
+      setProvider("gemini");
+      promptInput.value = "";
+      autoGrow();
+      crystalStatus.textContent = "✨ Gemini sta rispondendo in LIVE…";
+      sendMessage(message);
     }
 
     if (!SpeechRecognition) {
       voiceButton.disabled = true;
       voiceHint.textContent = "La dettatura vocale non è disponibile in questo browser. Prova con Chrome.";
+      crystalStatus.textContent = "La voce non è disponibile in questo browser: tocca la sfera e Gemini risponde comunque in LIVE.";
+      crystalButton.addEventListener("click", () => {
+        if (!lockForm.hidden && !astraPassword) {
+          crystalStatus.textContent = "Prima sblocca ASTRA con la password, poi tocca la sfera.";
+          lockPassword.focus();
+          return;
+        }
+        sendCrystalQuestion("");
+      });
     } else {
       recognition = new SpeechRecognition();
       recognition.lang = "it-IT";
@@ -616,24 +667,46 @@
       });
 
       recognition.addEventListener("end", () => {
+        const wasCrystal = crystalMode;
+        const spoken = promptInput.value.trim();
+        crystalMode = false;
         setListening(false);
-        promptInput.focus();
+        if (wasCrystal) {
+          if (spoken) sendCrystalQuestion(spoken);
+          else crystalStatus.textContent = "Non ho sentito la domanda. Tocca di nuovo la sfera e parla vicino al telefono.";
+        } else {
+          promptInput.focus();
+        }
       });
 
-      voiceButton.addEventListener("click", () => {
+      function startDictation(useCrystal) {
         if (listening) {
           recognition.stop();
           return;
         }
-        voiceBaseText = promptInput.value;
+        if (useCrystal && !lockForm.hidden && !astraPassword) {
+          crystalStatus.textContent = "Prima sblocca ASTRA con la password, poi tocca la sfera.";
+          lockPassword.focus();
+          return;
+        }
+        crystalMode = useCrystal;
+        if (useCrystal) setProvider("gemini");
+        voiceBaseText = useCrystal ? "" : promptInput.value;
         voiceFinalText = "";
+        if (useCrystal) {
+          promptInput.value = "";
+          autoGrow();
+        }
         try {
           recognition.start();
           setListening(true);
         } catch {
+          crystalMode = false;
           voiceHint.textContent = "La dettatura è già in avvio. Aspetta un momento e riprova.";
         }
-      });
+      }
+      voiceButton.addEventListener("click", () => startDictation(false));
+      crystalButton.addEventListener("click", () => startDictation(true));
     }
 
     function stopDictation() {

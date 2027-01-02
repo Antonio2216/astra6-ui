@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0
+- Nuova interfaccia grafica con tasti di collegamento Gemini e Groq verificati dallo stato reale del server.
+- Sfera di cristallo LIVE al centro: un tocco avvia il comando vocale in italiano, il secondo tocco ferma l'ascolto e Gemini risponde con simbolo, consiglio pratico ed esercizio di intuizione come intrattenimento/riflessione.
+- Conservati Gemini reale, Groq, password, Analytics con consenso e tag Search Console.
+
 ## 1.8.0
 - Rimossa ChatGPT/OpenAI: al suo posto Groq, alternativa gratuita entro i limiti del piano, con modello GPT-OSS chiamato con il suo vero nome.
 - Pulsante e messaggi di astrologia e sfera di cristallo presentati come intrattenimento e riflessione.
