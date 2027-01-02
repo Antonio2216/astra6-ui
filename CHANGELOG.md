@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+- Gemini e Groq migliorate: pulsante Auto che sceglie l'AI e, se la prima non risponde, prova automaticamente l'altra.
+- Nuovi stili di risposta: Normale, Breve, Creativa e Astrologia simbolica.
+- Ogni risposta mostra quale AI ha risposto, il modello e lo stile usato; sfera LIVE impostata sullo stile Astrologia.
+- Conservati password, pagine pubbliche, condivisione, Analytics con consenso e tag Search Console.
+
 ## 2.0.0
 - Nuove pagine pubbliche originali per far crescere le visite: astrologia simbolica, sfera di cristallo LIVE, guida ad ASTRA e privacy.
 - Pulsanti di condivisione WhatsApp, Facebook, copia link e condivisione del telefono.

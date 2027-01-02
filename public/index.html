@@ -152,6 +152,11 @@
     .provider small { display: block; margin-top: 4px; font-size: .72rem; font-weight: 600; opacity: .92; }
     .provider small.connected { color: #8ff5c8; }
     .provider small.disconnected { color: #ffd28a; }
+    .styles { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+    .style-btn { flex: 1 1 120px; border: 1px solid var(--border); background: #101a42cc; color: var(--muted);
+      border-radius: 999px; padding: 9px 11px; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+    .style-btn[aria-pressed="true"] { background: linear-gradient(90deg,#7c3aed,#db2777); color: #fff; border-color: transparent; }
+    .ai-meta { margin-top: 10px; padding-top: 8px; border-top: 1px solid #8794db33; color: #aab6e8; font-size: .76rem; }
     .crystal-live-wrap { display: grid; justify-items: center; gap: 8px; margin: 4px 0 14px; text-align: center; }
     .crystal-live { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 1px solid #c4b5fd99;
       color: #fff; cursor: pointer; font: inherit; font-weight: 800; line-height: 1.25;
@@ -232,7 +237,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 2.0.0</span>
+        <span id="version">Versione 2.1.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -243,6 +248,13 @@
       <div class="providers" role="group" aria-label="Scegli intelligenza artificiale">
         <button class="provider" id="provider-gemini" type="button" aria-pressed="true">✦ Gemini<small id="gemini-connection">verifica collegamento…</small></button>
         <button class="provider" id="provider-groq" type="button" aria-pressed="false">◎ Groq<small id="groq-connection">verifica collegamento…</small></button>
+        <button class="provider" id="provider-auto" type="button" aria-pressed="false">✨ Auto<small id="auto-connection">sceglie ASTRA</small></button>
+      </div>
+      <div class="styles" role="group" aria-label="Scegli stile di risposta">
+        <button class="style-btn" type="button" data-style="normale" aria-pressed="true">💬 Normale</button>
+        <button class="style-btn" type="button" data-style="breve" aria-pressed="false">⚡ Breve</button>
+        <button class="style-btn" type="button" data-style="creativa" aria-pressed="false">🌌 Creativa</button>
+        <button class="style-btn" type="button" data-style="astrologia" aria-pressed="false">🔮 Astrologia</button>
       </div>
       <div class="crystal-live-wrap">
         <button class="crystal-live" id="crystal-live" type="button" aria-pressed="false" aria-label="Sfera di cristallo LIVE: tocca e parla con Gemini">Sfera LIVE<br>Gemini</button>
@@ -484,24 +496,38 @@
     function showWelcome() {
       addMessage(
         "Benvenuto in **ASTRA 6 UI**.\n\n" +
-        "Sono collegata a **Gemini reale** e a **Groq** tramite il server. Tocca la **Sfera LIVE** e parla, oppure scrivimi un " +
+        "Sono collegata a **Gemini reale** e a **Groq** tramite il server. Puoi scegliere Gemini, Groq o **Auto**, e lo stile Normale, Breve, Creativa o Astrologia. Tocca la **Sfera LIVE** e parla, oppure scrivimi un " +
         "messaggio e ti rispondo con l'AI. Come posso aiutarti oggi?",
         "assistant"
       );
     }
 
     let currentProvider = "gemini";
+    let currentStyle = "normale";
     const providerButtons = {
       gemini: document.getElementById("provider-gemini"),
       groq: document.getElementById("provider-groq"),
+      auto: document.getElementById("provider-auto"),
     };
     function setProvider(provider) {
       currentProvider = provider;
-      providerButtons.gemini.setAttribute("aria-pressed", String(provider === "gemini"));
-      providerButtons.groq.setAttribute("aria-pressed", String(provider === "groq"));
+      for (const [name, button] of Object.entries(providerButtons)) {
+        button.setAttribute("aria-pressed", String(provider === name));
+      }
     }
     providerButtons.gemini.addEventListener("click", () => setProvider("gemini"));
     providerButtons.groq.addEventListener("click", () => setProvider("groq"));
+    providerButtons.auto.addEventListener("click", () => setProvider("auto"));
+    const styleButtons = [...document.querySelectorAll(".style-btn")];
+    function setStyle(style) {
+      currentStyle = style;
+      for (const button of styleButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.style === style));
+      }
+    }
+    for (const button of styleButtons) {
+      button.addEventListener("click", () => setStyle(button.dataset.style));
+    }
 
     /* ---------- Stato connessione (controllo reale del server) ---------- */
     async function checkStatus() {
@@ -558,7 +584,7 @@
         const response = await fetch("/api/chat", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-astra-password": astraPassword },
-          body: JSON.stringify({ message, history, provider: currentProvider }),
+          body: JSON.stringify({ message, history, provider: currentProvider, style: currentStyle }),
           signal: controller.signal,
         });
         const data = await response.json().catch(() => ({}));
@@ -572,7 +598,14 @@
           }
           throw new Error(data.error || "Risposta non disponibile.");
         }
-        addMessage(data.reply, "assistant");
+        const replyEl = addMessage(data.reply, "assistant");
+        const meta = document.createElement("div");
+        meta.className = "ai-meta";
+        const providerLabel = data.mode === "groq" ? "Groq" : "Gemini";
+        const styleLabel = { normale: "Normale", breve: "Breve", creativa: "Creativa", astrologia: "Astrologia" }[data.style] || "Normale";
+        meta.textContent = "Risposta di " + providerLabel + (data.model ? " · " + data.model : "") + " · stile " + styleLabel + (data.fallback ? " · ASTRA ha usato l'altra AI perché la prima non ha risposto" : "");
+        replyEl.appendChild(meta);
+        scrollToBottom();
         history.push({ role: "user", text: message }, { role: "model", text: data.reply });
         history = history.slice(-20);
         lastFailed = null;
@@ -661,6 +694,7 @@
       const message = "🔮 Sfera di cristallo LIVE: " + question +
         ". Rispondi in italiano con un simbolo, un consiglio pratico di chiaroveggenza simbolica e un piccolo esercizio di intuizione. Ricorda con gentilezza che è intrattenimento e riflessione, non una vera previsione.";
       setProvider("gemini");
+      setStyle("astrologia");
       promptInput.value = "";
       autoGrow();
       crystalStatus.textContent = "✨ Gemini sta rispondendo in LIVE…";

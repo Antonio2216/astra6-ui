@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
@@ -46,6 +46,24 @@ const GROQ_BASE_URL = (process.env.GROQ_API_BASE_URL ||
   "https://api.groq.com/openai/v1").replace(/\/+$/, "");
 const groqConfigured = Boolean(GROQ_API_KEY && GROQ_MODEL);
 const SYSTEM_PROMPT = "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di astrologia, oroscopo o chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro, un simbolo e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro e non una base per decisioni mediche, legali o finanziarie.";
+const STYLE_PROMPTS = {
+  normale: "Stile normale: risposta equilibrata, chiara e completa senza essere troppo lunga.",
+  breve: "Stile breve: rispondi in modo molto semplice e corto, massimo 5 righe salvo richiesta diversa.",
+  creativa: "Stile creativo: usa immagini cosmiche, idee originali e un tono ispirato, restando chiaro e utile.",
+  astrologia: "Stile astrologia simbolica: includi un simbolo, un consiglio pratico e un piccolo esercizio di intuizione. Ricorda che è intrattenimento e riflessione, non una vera previsione."
+};
+const STYLE_SETTINGS = {
+  normale: { temperature: 0.7, maxTokens: 1400 },
+  breve: { temperature: 0.4, maxTokens: 500 },
+  creativa: { temperature: 1.0, maxTokens: 1600 },
+  astrologia: { temperature: 0.9, maxTokens: 1400 }
+};
+function cleanStyle(style) {
+  return Object.prototype.hasOwnProperty.call(STYLE_PROMPTS, style) ? style : "normale";
+}
+function systemPromptFor(style) {
+  return SYSTEM_PROMPT + " " + STYLE_PROMPTS[cleanStyle(style)];
+}
 
 // Protezione password della chat: la pagina resta pubblica (Google può
 // indicizzarla), ma solo chi conosce ASTRA_PASSWORD può usare Gemini e
@@ -116,7 +134,7 @@ function cleanHistory(history) {
     .map((item) => ({ role: item.role, text: item.text.trim().slice(0, 8000) }));
 }
 
-async function askGemini(message, history) {
+async function askGemini(message, history, style = "normale") {
   const contents = [
     ...history.map((item) => ({ role: item.role, parts: [{ text: item.text }] })),
     { role: "user", parts: [{ text: message }] },
@@ -131,9 +149,13 @@ async function askGemini(message, history) {
       },
       body: JSON.stringify({
         systemInstruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
+          parts: [{ text: systemPromptFor(style) }],
         },
         contents,
+        generationConfig: {
+          temperature: STYLE_SETTINGS[cleanStyle(style)].temperature,
+          maxOutputTokens: STYLE_SETTINGS[cleanStyle(style)].maxTokens,
+        },
       }),
       signal: AbortSignal.timeout(55_000),
     }
@@ -156,9 +178,9 @@ async function askGemini(message, history) {
   return reply;
 }
 
-async function askGroq(message, history) {
+async function askGroq(message, history, style = "normale") {
   const messages = [
-    { role: "system", content: SYSTEM_PROMPT },
+    { role: "system", content: systemPromptFor(style) },
     ...history.map((item) => ({
       role: item.role === "model" ? "assistant" : "user",
       content: item.text,
@@ -171,7 +193,12 @@ async function askGroq(message, history) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${GROQ_API_KEY}`,
     },
-    body: JSON.stringify({ model: GROQ_MODEL, messages }),
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      messages,
+      temperature: STYLE_SETTINGS[cleanStyle(style)].temperature,
+      max_tokens: STYLE_SETTINGS[cleanStyle(style)].maxTokens,
+    }),
     signal: AbortSignal.timeout(55_000),
   });
   if (!response.ok) {
@@ -219,44 +246,53 @@ app.post("/api/chat", async (req, res) => {
     return res.status(429).json({ error: "Troppe richieste ravvicinate. Aspetta un minuto e riprova." });
   }
 
-  const provider = req.body?.provider === "groq" ? "groq" : "gemini";
-  if (provider === "groq" && !groqConfigured) {
+  const requestedProvider = ["gemini", "groq", "auto"].includes(req.body?.provider)
+    ? req.body.provider
+    : "gemini";
+  const style = cleanStyle(req.body?.style);
+  const providerOrder = requestedProvider === "auto"
+    ? (style === "breve" ? ["groq", "gemini"] : ["gemini", "groq"])
+    : [requestedProvider];
+  const configured = { gemini: geminiConfigured, groq: groqConfigured };
+  const availableProviders = providerOrder.filter((provider) => configured[provider]);
+  if (!availableProviders.length) {
     return res.status(503).json({
-      error:
-        "Groq non è ancora collegata: imposta GROQ_API_KEY (e GROQ_MODEL) " +
-        "nelle variabili d'ambiente di Render, poi riavvia il servizio. " +
-        "Intanto puoi usare Gemini.",
-    });
-  }
-  if (provider === "gemini" && !geminiConfigured) {
-    return res.status(503).json({
-      error:
-        "Gemini non è configurata sul server: imposta GEMINI_API_KEY e " +
-        "GEMINI_MODEL nelle variabili d'ambiente di Render (o nel file .env " +
-        "in locale), poi riavvia il servizio.",
+      error: requestedProvider === "groq"
+        ? "Groq non è ancora collegata: imposta GROQ_API_KEY nelle variabili d'ambiente di Render. Intanto puoi usare Gemini."
+        : "Gemini non è configurata sul server: imposta GEMINI_API_KEY e GEMINI_MODEL nelle variabili d'ambiente di Render, poi riavvia il servizio.",
     });
   }
 
-  const providerName = provider === "groq" ? "Groq" : "Gemini";
-  try {
-    const history = cleanHistory(req.body?.history);
-    const reply = provider === "groq"
-      ? await askGroq(message, history)
-      : await askGemini(message, history);
-    res.json({
-      mode: provider,
-      model: provider === "groq" ? GROQ_MODEL : GEMINI_MODEL,
-      reply,
-    });
-  } catch (error) {
-    console.error(`Errore chiamata ${providerName}:`, error.name || "errore sconosciuto");
-    const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
-    res.status(timedOut ? 504 : 502).json({
-      error: timedOut
-        ? `${providerName} sta impiegando troppo tempo a rispondere.`
-        : `${providerName} non ha risposto correttamente. Controlla chiave, modello, limite gratuito e connessione, poi riprova.`,
-    });
+  const history = cleanHistory(req.body?.history);
+  let lastError = null;
+  for (const provider of availableProviders) {
+    const providerName = provider === "groq" ? "Groq" : "Gemini";
+    try {
+      const reply = provider === "groq"
+        ? await askGroq(message, history, style)
+        : await askGemini(message, history, style);
+      return res.json({
+        mode: provider,
+        requestedProvider,
+        style,
+        fallback: provider !== providerOrder[0],
+        model: provider === "groq" ? GROQ_MODEL : GEMINI_MODEL,
+        reply,
+      });
+    } catch (error) {
+      lastError = error;
+      console.error(`Errore chiamata ${providerName}:`, error.name || "errore sconosciuto");
+      // In modalità Auto, se la prima AI non risponde, ASTRA prova l'altra.
+      if (requestedProvider !== "auto") break;
+    }
   }
+  const providerName = availableProviders[0] === "groq" ? "Groq" : "Gemini";
+  const timedOut = lastError && (lastError.name === "TimeoutError" || lastError.name === "AbortError");
+  return res.status(timedOut ? 504 : 502).json({
+    error: timedOut
+      ? `${providerName} sta impiegando troppo tempo a rispondere.`
+      : `${providerName} non ha risposto correttamente. Controlla chiave, modello, limite gratuito e connessione, poi riprova.`,
+  });
 });
 
 // Errori JSON malformati ecc.: risposta pulita, niente stack trace al browser.
