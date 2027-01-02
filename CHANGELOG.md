@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.0
+- Nuova sezione Chi siamo: Antonio, sviluppatore e ideatore di ASTRA 6 UI, e la missione del progetto.
+- Augurio speciale dell'intelligenza artificiale per Lyudmyla, madre di Antonio, con voce dell'intelligenza artificiale, controllo del volume e pulsante per copiarlo.
+- Interfaccia cosmica migliorata: Lyudmyla rappresentata da una stella luminosa e sezione Terra ↔ Saturno LIVE con orario in tempo reale e domanda pronta per Gemini/Groq.
+- Chi siamo presenta Antonio come sviluppatore e idealista, curioso di filosofia esoterica e tecnologia avanzata.
+- Conservati Gemini, Groq, pulsante Auto, stili, Sfera LIVE, password, Analytics con consenso e tag Search Console.
+
 ## 2.1.1
 - Correzione del file delle dipendenze che impediva a Render di installare ASTRA 2.1.0.
 

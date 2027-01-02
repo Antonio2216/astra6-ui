@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "2.1.1";
+const VERSION = "2.2.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:

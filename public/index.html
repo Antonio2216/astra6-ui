@@ -193,6 +193,28 @@
     .about h2 { margin: 0 0 10px; font-size: 1.15rem; }
     .about p { margin: 0 0 10px; color: var(--muted); }
     .about ul { margin: 0; padding-left: 1.25em; color: var(--muted); }
+    .birthday-box { margin-top: 16px; border: 1px solid #f5c86b88; background: linear-gradient(145deg, #2a174dcc, #0d1433e6);
+      border-radius: 20px; padding: 20px; line-height: 1.65; text-align: center; box-shadow: 0 14px 42px #0007; }
+    .birthday-box h2 { margin: 0 0 10px; font-size: 1.35rem; }
+    .birthday-box p { margin: 0 auto 12px; max-width: 620px; color: #eef1ff; }
+    .birthday-box .signature { color: #ffd98a; font-weight: 700; }
+    .birthday-box audio { width: min(100%, 520px); margin: 4px auto 10px; }
+    .birthday-box input[type="range"] { vertical-align: middle; accent-color: #ffd98a; }
+    .birthday-box button { border: 1px solid var(--border); background: #26345f; color: #fff;
+      border-radius: 999px; padding: 10px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+    .saturn-box { margin-top:16px; border:1px solid #8fd8ff66; border-radius:22px; padding:20px; text-align:center;
+      background:radial-gradient(circle at 20% 20%,#1d4ed866,transparent 34%),radial-gradient(circle at 82% 18%,#f59e0b55,transparent 30%),linear-gradient(145deg,#071633e8,#1e1047e8); box-shadow:0 16px 44px #0008; overflow:hidden; }
+    .saturn-box h2{margin:0 0 8px;font-size:1.3rem}.saturn-box p{color:#dbeafe;line-height:1.6;margin:0 auto 14px;max-width:640px}
+    .cosmos-scene{display:flex;align-items:center;justify-content:center;gap:10px;margin:16px auto;max-width:620px}
+    .planet{font-size:3rem;filter:drop-shadow(0 0 16px #7dd3fc);animation:floatPlanet 4s ease-in-out infinite}
+    .planet.saturn{font-size:3.6rem;filter:drop-shadow(0 0 18px #fbbf24);animation-delay:-2s}
+    .signal-line{flex:1;height:3px;border-radius:999px;background:linear-gradient(90deg,#38bdf8,#fff,#fbbf24);background-size:200% 100%;animation:signalFlow 2.2s linear infinite;box-shadow:0 0 14px #93c5fd}
+    .mother-star{display:block;font-size:3.4rem;line-height:1;margin:4px auto 10px;filter:drop-shadow(0 0 22px #ffd166);animation:starPulse 2.4s ease-in-out infinite}
+    .saturn-clock{display:inline-block;border:1px solid #ffffff33;background:#02061788;border-radius:999px;padding:8px 14px;font-weight:800;color:#fef3c7;margin-bottom:12px}
+    .saturn-box button{border:0;border-radius:999px;padding:12px 18px;font:inherit;font-weight:800;color:#111827;background:linear-gradient(90deg,#fde68a,#f9a8d4,#93c5fd);cursor:pointer;box-shadow:0 10px 28px #0007}
+    @keyframes floatPlanet{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+    @keyframes signalFlow{from{background-position:0 0}to{background-position:200% 0}}
+    @keyframes starPulse{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.14) rotate(5deg)}}
     .share-box { margin-top: 16px; border: 1px solid var(--border); background: #0d1433b8;
       border-radius: 20px; padding: 18px; line-height: 1.6; text-align: center; }
     .share-box h2 { margin: 0 0 8px; font-size: 1.15rem; }
@@ -231,13 +253,13 @@
     <header>
       <div class="orb" aria-hidden="true"></div>
       <h1>ASTRA 6 UI</h1>
-      <div class="sub">Interfaccia cosmica · Assistente AI Gemini</div>
-      <p class="newyear">✨ Buon 2027 a tutti gli spettatori che seguono questo link! ✨</p>
+      <div class="sub">Interfaccia cosmica migliorata · Gemini e Groq · Terra ↔ Saturno</div>
+      <p class="newyear">🪐 Buon 2027 dalla Terra a Saturno, sotto la stella luminosa di ogni mamma ✨</p>
     </header>
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 2.1.1</span>
+        <span id="version">Versione 2.2.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -278,6 +300,14 @@
         <button class="secondary" id="clear" type="button">Nuova conversazione</button>
       </div>
     </section>
+    <section class="saturn-box" aria-labelledby="terra-saturno">
+      <h2 id="terra-saturno">🪐 Connessione Terra ↔ Saturno LIVE</h2>
+      <div class="cosmos-scene" aria-hidden="true"><span class="planet">🌍</span><span class="signal-line"></span><span class="planet saturn">🪐</span></div>
+      <div class="saturn-clock" id="saturn-clock" role="status">Segnale cosmico in arrivo…</div>
+      <p>ASTRA collega simbolicamente la Terra a Saturno: l'orario si aggiorna in tempo reale e il pulsante prepara una domanda per ricevere una risposta vera da Gemini o Groq, in stile Astrologia, per un <strong>Buon 2027</strong> di riflessione e ispirazione.</p>
+      <button id="ask-saturn" type="button">✨ Chiedi ad ASTRA da Saturno</button>
+      <div class="hint">Collegamento simbolico e creativo: Saturno non invia messaggi, risponde l'intelligenza artificiale vera di ASTRA.</div>
+    </section>
     <section class="about" aria-labelledby="about-astra">
       <h2 id="about-astra">Cos'è ASTRA 6 UI?</h2>
       <p>ASTRA 6 UI è un'interfaccia cosmica creata da Antonio per chattare con un assistente di intelligenza artificiale collegato a Gemini reale tramite server. Può aiutare a scrivere testi, fare domande, cercare idee e ricevere spiegazioni in italiano.</p>
@@ -292,6 +322,25 @@
         <a href="/sfera-di-cristallo.html"><strong>🔮 Sfera di cristallo LIVE</strong><span>Come usare la sfera vocale di ASTRA con Gemini in italiano.</span></a>
         <a href="/guida-astra.html"><strong>🌌 Guida ad ASTRA 6 UI</strong><span>Gemini, Groq, dettatura vocale e idee per iniziare una conversazione.</span></a>
       </nav>
+    </section>
+    <section class="about" aria-labelledby="chi-siamo">
+      <h2 id="chi-siamo">Chi siamo</h2>
+      <p><strong>Antonio</strong> è uno sviluppatore e un idealista, ideatore di ASTRA 6 UI. È curioso sotto gli aspetti della <strong>filosofia esoterica</strong> e della <strong>tecnologia avanzata</strong>: unisce questi due mondi per rendere l'intelligenza artificiale più vicina, semplice e luminosa, anche dal telefono.</p>
+      <p>ASTRA unisce la tecnologia di <strong>Gemini</strong> e <strong>Groq</strong> a un'esperienza cosmica: conversazione in italiano, dettatura vocale, Sfera di cristallo LIVE e contenuti di astrologia simbolica come intrattenimento e riflessione.</p>
+      <ul>
+        <li><strong>La nostra missione:</strong> aiutare le persone a scrivere, imparare, trovare idee e riflettere con serenità.</li>
+        <li><strong>Il nostro stile:</strong> tecnologia vera, parole semplici e un po' di magia.</li>
+        <li><strong>La nostra promessa:</strong> niente risposte demo e nessuna previsione presentata come vera.</li>
+      </ul>
+    </section>
+    <section class="birthday-box" aria-labelledby="auguri-lyudmyla">
+      <span class="mother-star" aria-hidden="true">⭐</span><h2 id="auguri-lyudmyla">🎂 Augurio speciale per Lyudmyla, stella del cosmo 🎂</h2>
+      <p id="birthday-wish">Tanti auguri speciali alla mia più grande mamma, Lyudmyla, dallo sviluppatore Antonio, per aver provato Gemini e Groq. Tu sei rappresentata da una stella luminosa che porta tanta fortuna, abbondanza e prosperità prolifera di beni. Il tuo sorriso accenna al disincanto e illumina il nostro cammino, perché ogni mamma è una stella che brilla nel cosmo del firmamento. Che quest'anno ti porti salute, pace, gioia e tanti sorrisi. Buon compleanno, grande mamma Lyudmyla!</p>
+      <p class="signature">Ti risponde l'intelligenza artificiale vera e propria di ASTRA 6 UI, con affetto da Antonio ✨💖</p>
+      <audio id="birthday-audio" controls preload="metadata" src="/augurio-lyudmyla.mp3" aria-label="Augurio vocale dell'intelligenza artificiale per Lyudmyla"></audio>
+      <div class="hint"><label for="birthday-volume">🔊 Volume voce</label> <input id="birthday-volume" type="range" min="0" max="100" value="100" aria-label="Volume della voce"></div>
+      <button id="copy-birthday-wish" type="button">Copia augurio</button>
+      <div class="hint" id="birthday-status" role="status"></div>
     </section>
     <section class="share-box" aria-labelledby="share-astra">
       <h2 id="share-astra">Condividi ASTRA con un amico</h2>
@@ -364,12 +413,40 @@
       } catch {}
     });
 
+    const birthdayAudio = document.getElementById("birthday-audio");
+    const birthdayVolume = document.getElementById("birthday-volume");
+    birthdayAudio.volume = 1;
+    birthdayVolume.addEventListener("input", () => { birthdayAudio.volume = Number(birthdayVolume.value) / 100; });
+    const birthdayStatus = document.getElementById("birthday-status");
+    document.getElementById("copy-birthday-wish").addEventListener("click", async () => {
+      const wish = document.getElementById("birthday-wish").textContent.trim() + "\nTi risponde l'intelligenza artificiale vera e propria di ASTRA 6 UI, con affetto da Antonio ✨💖";
+      try {
+        await navigator.clipboard.writeText(wish);
+        birthdayStatus.textContent = "Augurio copiato: ora puoi incollarlo dove vuoi.";
+      } catch {
+        birthdayStatus.textContent = "Seleziona e copia l'augurio qui sopra.";
+      }
+    });
     const messagesEl = document.getElementById("messages");
     const promptInput = document.getElementById("prompt");
     const sendButton = document.getElementById("send");
     const statusLabel = document.getElementById("status");
     const statusDot = document.getElementById("status-dot");
 
+    const saturnClock = document.getElementById("saturn-clock");
+    function updateSaturnClock() {
+      const now = new Date();
+      saturnClock.textContent = "🌍 Terra ↔ Saturno 🪐 · " + now.toLocaleString("it-IT", { weekday:"long", day:"numeric", month:"long", year:"numeric", hour:"2-digit", minute:"2-digit", second:"2-digit" });
+    }
+    updateSaturnClock(); setInterval(updateSaturnClock, 1000);
+    document.getElementById("ask-saturn").addEventListener("click", () => {
+      document.getElementById("provider-auto").click();
+      document.querySelector('[data-style="astrologia"]').click();
+      promptInput.value = "🪐 Connessione simbolica Terra-Saturno: dammi una risposta in tempo reale per un Buon 2027, con un simbolo di Saturno, un messaggio di fortuna e prosperità, un consiglio pratico e un esercizio di intuizione. Ricorda che è intrattenimento e riflessione, non una vera previsione.";
+      promptInput.dispatchEvent(new Event("input", { bubbles:true }));
+      promptInput.scrollIntoView({ behavior:"smooth", block:"center" });
+      promptInput.focus();
+    });
     const lockForm = document.getElementById("lock-form");
     const lockPassword = document.getElementById("lock-password");
     let astraPassword = sessionStorage.getItem("astra-password") || "";
