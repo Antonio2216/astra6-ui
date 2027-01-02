@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0
+- Rimossa ChatGPT/OpenAI: al suo posto Groq, alternativa gratuita entro i limiti del piano, con modello GPT-OSS chiamato con il suo vero nome.
+- Pulsante e messaggi di astrologia e sfera di cristallo presentati come intrattenimento e riflessione.
+- Conservate dettatura vocale in italiano, Gemini reale, password, Analytics con consenso e tag Search Console.
+
+## 1.7.0
+- Dettatura vocale in italiano: pulsante microfono nella chat, testo riconosciuto inserito nel messaggio prima dell'invio e messaggi chiari se microfono o browser non la consentono.
+
 ## 1.6.0
 - Collegamento facoltativo a ChatGPT tramite API OpenAI: selettore Gemini/ChatGPT in pagina, chiave OPENAI_API_KEY e modello OPENAI_MODEL solo sul server.
 

@@ -25,7 +25,7 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || "0.0.0.0";
-const VERSION = "1.6.0";
+const VERSION = "1.8.0";
 
 // Integrazione Gemini reale e obbligatoria: la chiave resta SOLO sul server.
 // Senza GEMINI_API_KEY e GEMINI_MODEL la chat risponde con errore 503:
@@ -36,14 +36,16 @@ const GEMINI_BASE_URL = (process.env.GEMINI_API_BASE_URL ||
   "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
 const geminiConfigured = Boolean(GEMINI_API_KEY && GEMINI_MODEL);
 
-// Collegamento facoltativo a ChatGPT tramite API OpenAI: chiave SOLO sul
-// server (variabile OPENAI_API_KEY su Render), mai nella pagina o su GitHub.
-const OPENAI_API_KEY = (process.env.OPENAI_API_KEY || "").trim();
-const OPENAI_MODEL = (process.env.OPENAI_MODEL || "gpt-4o-mini").trim();
-const OPENAI_BASE_URL = (process.env.OPENAI_API_BASE_URL ||
-  "https://api.openai.com/v1").replace(/\/+$/, "");
-const openaiConfigured = Boolean(OPENAI_API_KEY && OPENAI_MODEL);
-const SYSTEM_PROMPT = "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro.";
+// Collegamento facoltativo a Groq: chiave SOLO sul server (variabile
+// GROQ_API_KEY su Render), mai nella pagina o su GitHub. Groq offre un
+// piano gratuito con limiti giornalieri; il modello predefinito è GPT-OSS,
+// chiamato con il suo vero nome e non presentato come ChatGPT.
+const GROQ_API_KEY = (process.env.GROQ_API_KEY || "").trim();
+const GROQ_MODEL = (process.env.GROQ_MODEL || "openai/gpt-oss-120b").trim();
+const GROQ_BASE_URL = (process.env.GROQ_API_BASE_URL ||
+  "https://api.groq.com/openai/v1").replace(/\/+$/, "");
+const groqConfigured = Boolean(GROQ_API_KEY && GROQ_MODEL);
+const SYSTEM_PROMPT = "Sei ASTRA, un assistente AI. Rispondi in italiano salvo diversa richiesta, in modo chiaro e utile. Puoi usare Markdown leggero (grassetto, elenchi, titoli e blocchi di codice). Se l'utente usa la sfera di cristallo o chiede di astrologia, oroscopo o chiaroveggenza, rispondi con stile magico e simbolico, con un messaggio chiaro, un simbolo e un consiglio pratico, dichiarando con gentilezza che è intrattenimento e riflessione, non una vera previsione del futuro e non una base per decisioni mediche, legali o finanziarie.";
 
 // Protezione password della chat: la pagina resta pubblica (Google può
 // indicizzarla), ma solo chi conosce ASTRA_PASSWORD può usare Gemini e
@@ -95,8 +97,8 @@ app.get("/api/status", (_req, res) => {
     // senza esporre alcun valore segreto.
     geminiPartiallyConfigured: Boolean(GEMINI_API_KEY) !== Boolean(GEMINI_MODEL),
     passwordProtected,
-    openaiConfigured,
-    openaiModel: openaiConfigured ? OPENAI_MODEL : null,
+    groqConfigured,
+    groqModel: groqConfigured ? GROQ_MODEL : null,
   });
 });
 
@@ -154,7 +156,7 @@ async function askGemini(message, history) {
   return reply;
 }
 
-async function askOpenAI(message, history) {
+async function askGroq(message, history) {
   const messages = [
     { role: "system", content: SYSTEM_PROMPT },
     ...history.map((item) => ({
@@ -163,24 +165,24 @@ async function askOpenAI(message, history) {
     })),
     { role: "user", content: message },
   ];
-  const response = await fetch(`${OPENAI_BASE_URL}/chat/completions`, {
+  const response = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${OPENAI_API_KEY}`,
+      Authorization: `Bearer ${GROQ_API_KEY}`,
     },
-    body: JSON.stringify({ model: OPENAI_MODEL, messages }),
+    body: JSON.stringify({ model: GROQ_MODEL, messages }),
     signal: AbortSignal.timeout(55_000),
   });
   if (!response.ok) {
-    console.error(`OpenAI ha risposto con stato HTTP ${response.status}`);
-    const error = new Error("openai_http_error");
+    console.error(`Groq ha risposto con stato HTTP ${response.status}`);
+    const error = new Error("groq_http_error");
     error.status = response.status;
     throw error;
   }
   const data = await response.json();
   const reply = (data?.choices?.[0]?.message?.content || "").trim();
-  if (!reply) throw new Error("openai_empty_reply");
+  if (!reply) throw new Error("groq_empty_reply");
   return reply;
 }
 
@@ -217,11 +219,11 @@ app.post("/api/chat", async (req, res) => {
     return res.status(429).json({ error: "Troppe richieste ravvicinate. Aspetta un minuto e riprova." });
   }
 
-  const provider = req.body?.provider === "openai" ? "openai" : "gemini";
-  if (provider === "openai" && !openaiConfigured) {
+  const provider = req.body?.provider === "groq" ? "groq" : "gemini";
+  if (provider === "groq" && !groqConfigured) {
     return res.status(503).json({
       error:
-        "ChatGPT non è ancora collegata: imposta OPENAI_API_KEY (e OPENAI_MODEL) " +
+        "Groq non è ancora collegata: imposta GROQ_API_KEY (e GROQ_MODEL) " +
         "nelle variabili d'ambiente di Render, poi riavvia il servizio. " +
         "Intanto puoi usare Gemini.",
     });
@@ -235,15 +237,15 @@ app.post("/api/chat", async (req, res) => {
     });
   }
 
-  const providerName = provider === "openai" ? "ChatGPT" : "Gemini";
+  const providerName = provider === "groq" ? "Groq" : "Gemini";
   try {
     const history = cleanHistory(req.body?.history);
-    const reply = provider === "openai"
-      ? await askOpenAI(message, history)
+    const reply = provider === "groq"
+      ? await askGroq(message, history)
       : await askGemini(message, history);
     res.json({
       mode: provider,
-      model: provider === "openai" ? OPENAI_MODEL : GEMINI_MODEL,
+      model: provider === "groq" ? GROQ_MODEL : GEMINI_MODEL,
       reply,
     });
   } catch (error) {
@@ -252,7 +254,7 @@ app.post("/api/chat", async (req, res) => {
     res.status(timedOut ? 504 : 502).json({
       error: timedOut
         ? `${providerName} sta impiegando troppo tempo a rispondere.`
-        : `${providerName} non ha risposto correttamente. Controlla chiave, modello, credito e connessione, poi riprova.`,
+        : `${providerName} non ha risposto correttamente. Controlla chiave, modello, limite gratuito e connessione, poi riprova.`,
     });
   }
 });

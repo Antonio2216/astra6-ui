@@ -13,5 +13,5 @@
     "check": "node --check server.js",
     "start": "node server.js"
   },
-  "version": "1.6.0"
+  "version": "1.8.0"
 }

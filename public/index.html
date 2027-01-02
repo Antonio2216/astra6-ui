@@ -138,6 +138,11 @@
     button.send { border: 0; border-radius: 13px; padding: 14px 20px; color: #fff;
       font: inherit; font-weight: 650; background: linear-gradient(135deg, #7568ed, #426bd2); cursor: pointer; }
     button.send:disabled { opacity: .45; cursor: not-allowed; }
+    button.voice { border: 1px solid var(--border); border-radius: 13px; padding: 14px 15px;
+      color: #fff; background: #26345f; font: inherit; font-size: 1.15rem; cursor: pointer; }
+    button.voice.listening { background: linear-gradient(135deg, #b83a6b, #7568ed);
+      box-shadow: 0 0 0 4px #ff8ab855, 0 0 24px #ff8ab866; }
+    button.voice:disabled { opacity: .45; cursor: not-allowed; }
     button:active:not(:disabled) { transform: scale(.98); }
     :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
     .providers { display: flex; gap: 8px; margin: 0 0 12px; }
@@ -201,7 +206,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.6.0</span>
+        <span id="version">Versione 1.8.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -211,10 +216,10 @@
       </form>
       <div class="providers" role="group" aria-label="Scegli intelligenza artificiale">
         <button class="provider" id="provider-gemini" type="button" aria-pressed="true">✦ Gemini</button>
-        <button class="provider" id="provider-openai" type="button" aria-pressed="false">◎ ChatGPT</button>
+        <button class="provider" id="provider-groq" type="button" aria-pressed="false">◎ Groq</button>
       </div>
       <div class="chips" aria-label="Esempi di domande">
-        <button class="chip" type="button" data-prompt="🔮 Sfera di cristallo: dammi un messaggio chiaro di chiaroveggenza per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione">🔮 Sfera di cristallo</button>
+        <button class="chip" type="button" data-prompt="🔮 Astrologia e sfera di cristallo: dammi un messaggio simbolico per il mio 2027, con un simbolo, un consiglio pratico e un esercizio per sviluppare la mia intuizione. Ricorda che è intrattenimento e riflessione, non una vera previsione">🔮 Astrologia</button>
         <button class="chip" type="button" data-prompt="Scrivimi un testo breve e bello">✍️ Scrivimi un testo</button>
         <button class="chip" type="button" data-prompt="Dammi un'idea originale per oggi">💡 Dammi un'idea</button>
         <button class="chip" type="button" data-prompt="Spiegami una cosa interessante sullo spazio">🌌 Parliamo di spazio</button>
@@ -222,9 +227,10 @@
       <form id="chat-form">
         <textarea id="prompt" rows="1" maxlength="8000" autocomplete="off"
           placeholder="Scrivi un messaggio…" aria-label="Messaggio"></textarea>
+        <button class="voice" id="voice" type="button" aria-label="Detta un messaggio" aria-pressed="false" title="Detta un messaggio">🎙️</button>
         <button class="send" id="send" type="submit" disabled>Invia</button>
       </form>
-      <div class="hint">Invio per inviare · Shift+Invio per andare a capo</div>
+      <div class="hint" id="voice-hint">Tocca 🎙️ per dettare in italiano · Invio per inviare · Shift+Invio per andare a capo</div>
       <div class="actions">
         <button class="secondary" id="refresh" type="button">Aggiorna stato</button>
         <button class="secondary" id="clear" type="button">Nuova conversazione</button>
@@ -234,8 +240,9 @@
       <h2 id="about-astra">Cos'è ASTRA 6 UI?</h2>
       <p>ASTRA 6 UI è un'interfaccia cosmica creata da Antonio per chattare con un assistente di intelligenza artificiale collegato a Gemini reale tramite server. Può aiutare a scrivere testi, fare domande, cercare idee e ricevere spiegazioni in italiano.</p>
       <ul>
-        <li>Chat con Gemini reale, senza risposte demo.</li>
+        <li>Chat con Gemini reale e Groq gratuita entro i limiti del piano, senza risposte demo.</li>
         <li>Interfaccia cosmica pensata per telefono e computer.</li>
+        <li>Dettatura vocale in italiano con il pulsante microfono.</li>
         <li>Chat protetta da password per proteggere la quota Gemini.</li>
       </ul>
     </section>
@@ -414,7 +421,7 @@
     function showWelcome() {
       addMessage(
         "Benvenuto in **ASTRA 6 UI**.\n\n" +
-        "Sono collegata a **Gemini reale** tramite il server: scrivimi un " +
+        "Sono collegata a **Gemini reale** e a **Groq** tramite il server: scrivimi un " +
         "messaggio e ti rispondo con l'AI. Come posso aiutarti oggi?",
         "assistant"
       );
@@ -423,15 +430,15 @@
     let currentProvider = "gemini";
     const providerButtons = {
       gemini: document.getElementById("provider-gemini"),
-      openai: document.getElementById("provider-openai"),
+      groq: document.getElementById("provider-groq"),
     };
     function setProvider(provider) {
       currentProvider = provider;
       providerButtons.gemini.setAttribute("aria-pressed", String(provider === "gemini"));
-      providerButtons.openai.setAttribute("aria-pressed", String(provider === "openai"));
+      providerButtons.groq.setAttribute("aria-pressed", String(provider === "groq"));
     }
     providerButtons.gemini.addEventListener("click", () => setProvider("gemini"));
-    providerButtons.openai.addEventListener("click", () => setProvider("openai"));
+    providerButtons.groq.addEventListener("click", () => setProvider("groq"));
 
     /* ---------- Stato connessione (controllo reale del server) ---------- */
     async function checkStatus() {
@@ -443,7 +450,7 @@
         if (data.passwordProtected && !astraPassword) lockForm.hidden = false;
         if (data.geminiConfigured) {
           statusDot.className = "dot online";
-          statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "") + (data.openaiConfigured ? " · ChatGPT collegata" : " · ChatGPT da collegare");
+          statusLabel.textContent = "Gemini collegata" + (data.model ? " · " + data.model : "") + (data.groqConfigured ? " · Groq collegata" : " · Groq da collegare");
         } else if (data.geminiPartiallyConfigured) {
           statusDot.className = "dot";
           statusLabel.textContent = "Configurazione Gemini incompleta";
@@ -552,8 +559,90 @@
         document.getElementById("chat-form").requestSubmit();
       }
     });
+
+    /* ---------- Dettatura vocale in italiano ---------- */
+    const voiceButton = document.getElementById("voice");
+    const voiceHint = document.getElementById("voice-hint");
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listening = false;
+    let voiceBaseText = "";
+    let voiceFinalText = "";
+
+    function setListening(value) {
+      listening = value;
+      voiceButton.classList.toggle("listening", value);
+      voiceButton.setAttribute("aria-pressed", String(value));
+      voiceButton.setAttribute("aria-label", value ? "Ferma la dettatura" : "Detta un messaggio");
+      voiceButton.title = value ? "Ferma la dettatura" : "Detta un messaggio";
+      voiceHint.textContent = value
+        ? "🎙️ Sto ascoltando… parla in italiano, poi tocca di nuovo il microfono per fermare."
+        : "Tocca 🎙️ per dettare in italiano · Invio per inviare · Shift+Invio per andare a capo";
+    }
+
+    if (!SpeechRecognition) {
+      voiceButton.disabled = true;
+      voiceHint.textContent = "La dettatura vocale non è disponibile in questo browser. Prova con Chrome.";
+    } else {
+      recognition = new SpeechRecognition();
+      recognition.lang = "it-IT";
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+
+      recognition.addEventListener("result", (event) => {
+        let interimText = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) voiceFinalText += transcript;
+          else interimText += transcript;
+        }
+        const parts = [voiceBaseText, voiceFinalText, interimText]
+          .map((part) => part.trim())
+          .filter(Boolean);
+        promptInput.value = parts.join(" ");
+        autoGrow();
+      });
+
+      recognition.addEventListener("error", (event) => {
+        const messages = {
+          "not-allowed": "Microfono non autorizzato. Consenti l'uso del microfono per ASTRA nelle impostazioni del browser.",
+          "service-not-allowed": "Il browser non consente la dettatura vocale su questa pagina.",
+          "no-speech": "Non ho sentito la voce. Tocca 🎙️ e riprova parlando vicino al telefono.",
+          "audio-capture": "Non riesco a usare il microfono del telefono.",
+          "network": "La dettatura vocale ha bisogno della connessione Internet.",
+        };
+        if (messages[event.error]) voiceHint.textContent = messages[event.error];
+      });
+
+      recognition.addEventListener("end", () => {
+        setListening(false);
+        promptInput.focus();
+      });
+
+      voiceButton.addEventListener("click", () => {
+        if (listening) {
+          recognition.stop();
+          return;
+        }
+        voiceBaseText = promptInput.value;
+        voiceFinalText = "";
+        try {
+          recognition.start();
+          setListening(true);
+        } catch {
+          voiceHint.textContent = "La dettatura è già in avvio. Aspetta un momento e riprova.";
+        }
+      });
+    }
+
+    function stopDictation() {
+      if (recognition && listening) recognition.stop();
+    }
+
     document.getElementById("chat-form").addEventListener("submit", (event) => {
       event.preventDefault();
+      stopDictation();
       const message = promptInput.value.trim();
       if (!message || pending) return;
       promptInput.value = "";
