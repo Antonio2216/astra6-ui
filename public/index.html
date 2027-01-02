@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d24">
   <title>ASTRA 6 UI — Assistente AI Gemini con interfaccia cosmica</title>
-  <meta name="description" content="ASTRA 6 UI è un'interfaccia cosmica per chattare con un assistente AI collegato a Gemini reale tramite server, con chat protetta da password.">
+  <meta name="description" content="ASTRA 6 UI è un'interfaccia cosmica con Gemini e Groq, sfera di cristallo LIVE, astrologia simbolica e consigli di riflessione in italiano.">
   <link rel="canonical" href="https://astra6-ui-6.onrender.com/">
   <meta name="google-site-verification" content="z9iJMPzGa4MGNDQ9avNt24X7NMQ6XJAeOyEHcfSoA0w">
   <meta name="robots" content="index, follow">
@@ -188,6 +188,18 @@
     .about h2 { margin: 0 0 10px; font-size: 1.15rem; }
     .about p { margin: 0 0 10px; color: var(--muted); }
     .about ul { margin: 0; padding-left: 1.25em; color: var(--muted); }
+    .share-box { margin-top: 16px; border: 1px solid var(--border); background: #0d1433b8;
+      border-radius: 20px; padding: 18px; line-height: 1.6; text-align: center; }
+    .share-box h2 { margin: 0 0 8px; font-size: 1.15rem; }
+    .share-box p { margin: 0 0 14px; color: var(--muted); }
+    .share-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .share-actions a, .share-actions button { border: 1px solid var(--border); background: #26345f; color: #fff;
+      border-radius: 999px; padding: 10px 15px; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+    .content-links { display: grid; gap: 10px; margin-top: 14px; }
+    .content-links a { display: block; border: 1px solid var(--border); border-radius: 14px; padding: 13px 15px;
+      background: #16204d99; color: var(--text); text-decoration: none; }
+    .content-links a strong { display: block; margin-bottom: 3px; }
+    .content-links a span { color: var(--muted); font-size: .92rem; }
     footer { text-align: center; color: #a7b3e0; font-size: .8rem; padding: 16px 8px 2px; }
 
     @media (max-width: 480px) {
@@ -220,7 +232,7 @@
     <section class="panel" aria-label="Chat ASTRA">
       <div class="status">
         <span><span class="dot" id="status-dot" aria-hidden="true"></span><span id="status" role="status">Controllo server…</span></span>
-        <span id="version">Versione 1.9.0</span>
+        <span id="version">Versione 2.0.0</span>
       </div>
       <div id="messages" aria-live="polite" aria-label="Messaggi della conversazione"></div>
       <form id="lock-form" hidden>
@@ -263,8 +275,24 @@
         <li>Sfera di cristallo LIVE al centro: tocchi, parli in italiano e Gemini risponde con un consiglio simbolico.</li>
         <li>Chat protetta da password per proteggere la quota Gemini.</li>
       </ul>
+      <nav class="content-links" aria-label="Pagine di ASTRA">
+        <a href="/astrologia-simbolica.html"><strong>✨ Astrologia simbolica</strong><span>Simboli, riflessione e piccoli esercizi di intuizione, senza vere previsioni.</span></a>
+        <a href="/sfera-di-cristallo.html"><strong>🔮 Sfera di cristallo LIVE</strong><span>Come usare la sfera vocale di ASTRA con Gemini in italiano.</span></a>
+        <a href="/guida-astra.html"><strong>🌌 Guida ad ASTRA 6 UI</strong><span>Gemini, Groq, dettatura vocale e idee per iniziare una conversazione.</span></a>
+      </nav>
     </section>
-    <footer>ASTRA 6 UI · Gemini reale tramite server · <button class="footer-link" id="cookie-settings" type="button">Cookie</button></footer>
+    <section class="share-box" aria-labelledby="share-astra">
+      <h2 id="share-astra">Condividi ASTRA con un amico</h2>
+      <p>Se ASTRA ti piace, manda il link a chi usa uno smartphone o un computer. Ogni visita aiuta il progetto a crescere.</p>
+      <div class="share-actions">
+        <a href="https://wa.me/?text=Scopri%20ASTRA%206%20UI%2C%20interfaccia%20cosmica%20con%20Gemini%2C%20Groq%20e%20Sfera%20di%20cristallo%20LIVE%3A%20https%3A%2F%2Fastra6-ui-6.onrender.com" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+        <a href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fastra6-ui-6.onrender.com%2F" target="_blank" rel="noopener noreferrer">Facebook</a>
+        <button id="copy-astra-link" type="button">Copia link</button>
+        <button id="native-share" type="button">Condividi</button>
+      </div>
+      <div class="hint" id="share-status" role="status"></div>
+    </section>
+    <footer>ASTRA 6 UI · Gemini reale tramite server · <a href="/privacy.html">Privacy</a> · <button class="footer-link" id="cookie-settings" type="button">Cookie</button></footer>
   </main>
 
   <section class="cookie-banner" id="cookie-banner" aria-label="Consenso cookie" hidden>
@@ -306,6 +334,23 @@
     try { savedCookieChoice = localStorage.getItem(cookieChoiceKey) || ""; } catch {}
     if (savedCookieChoice === "accepted") loadGoogleAnalytics();
     else if (savedCookieChoice !== "rejected") cookieBanner.hidden = false;
+
+    const shareStatus = document.getElementById("share-status");
+    document.getElementById("copy-astra-link").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText("https://astra6-ui-6.onrender.com/");
+        shareStatus.textContent = "Link copiato: ora puoi incollarlo dove vuoi.";
+      } catch {
+        shareStatus.textContent = "Copia questo link: https://astra6-ui-6.onrender.com/";
+      }
+    });
+    document.getElementById("native-share").addEventListener("click", async () => {
+      const shareData = { title: "ASTRA 6 UI", text: "Scopri ASTRA 6 UI, interfaccia cosmica con Gemini, Groq e Sfera di cristallo LIVE.", url: "https://astra6-ui-6.onrender.com/" };
+      try {
+        if (navigator.share) await navigator.share(shareData);
+        else shareStatus.textContent = "Usa WhatsApp, Facebook o Copia link.";
+      } catch {}
+    });
 
     const messagesEl = document.getElementById("messages");
     const promptInput = document.getElementById("prompt");

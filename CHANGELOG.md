@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0
+- Nuove pagine pubbliche originali per far crescere le visite: astrologia simbolica, sfera di cristallo LIVE, guida ad ASTRA e privacy.
+- Pulsanti di condivisione WhatsApp, Facebook, copia link e condivisione del telefono.
+- Sitemap aggiornata con le nuove pagine; conservati Gemini reale, Groq, password, Analytics con consenso e tag Search Console.
+
 ## 1.9.0
 - Nuova interfaccia grafica con tasti di collegamento Gemini e Groq verificati dallo stato reale del server.
 - Sfera di cristallo LIVE al centro: un tocco avvia il comando vocale in italiano, il secondo tocco ferma l'ascolto e Gemini risponde con simbolo, consiglio pratico ed esercizio di intuizione come intrattenimento/riflessione.
